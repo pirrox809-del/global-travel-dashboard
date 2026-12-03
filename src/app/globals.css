@@ -545,3 +545,33 @@
     cursor: text !important;
   }
 }
+
+/* ----------------------------------------------------------------
+   Performance — mobile-first optimizations (zero visual change)
+   ---------------------------------------------------------------- */
+
+/* Offscreen dashboard cards skip layout/paint/JS work while scrolling.
+   `auto` makes the browser remember each card's real size after its
+   first paint, so the page height stays stable as estimates are
+   replaced by real sizes. Unsupported browsers simply ignore this. */
+main [data-card] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
+}
+
+/* The frosted-glass bars use 24px backdrop blurs. On phones,
+   backdrop-filter is the single most expensive composite effect, and
+   the sticky bars re-filter EVERY frame over the animated noise canvas
+   while scrolling. Over this smooth, low-frequency background a 16px
+   blur is visually indistinguishable from 24px — but much cheaper to
+   composite. (Unlayered rules win over Tailwind's @layer utilities.) */
+@media (max-width: 640px) {
+  .backdrop-blur-xl {
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+  .backdrop-blur-md {
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
