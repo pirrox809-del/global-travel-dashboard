@@ -53,14 +53,18 @@ export function useCountry(code: string | null) {
 
   // Auto-refetch while LLM content is generating in the background.
   const contentGenerating = query.data?.meta?.contentGenerating === true;
+  // `refetch` is referentially stable in TanStack Query v5 — using it as
+  // the only dependency (instead of the whole `query` object) keeps the
+  // interval from being torn down and recreated on every render.
+  const refetch = query.refetch;
   useEffect(() => {
     if (!contentGenerating) return;
     // Poll every 8s until content is ready.
     const interval = setInterval(() => {
-      query.refetch();
+      refetch();
     }, 8000);
     return () => clearInterval(interval);
-  }, [contentGenerating, query]);
+  }, [contentGenerating, refetch]);
 
   return query;
 }

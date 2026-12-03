@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useCallback, useState } from "react"
+import { useEffect, useRef, useCallback, useState, useMemo } from "react"
 import createGlobe from "cobe"
 
 interface CdnMarker {
@@ -44,6 +44,11 @@ const defaultArcs: CdnArc[] = [
   { id: "cdn-arc-6", from: [49.01, 2.55], to: [19.09, 72.87] },
 ]
 
+/** Coarse pointer = touch-primary device (phones/tablets). */
+function isCoarsePointer(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches
+}
+
 export function GlobeCdn({
   markers = defaultMarkers,
   arcs = defaultArcs,
@@ -60,6 +65,10 @@ export function GlobeCdn({
     defaultArcs.map((a, i) => ({ id: a.id, value: [420, 380, 290, 185, 156, 134][i] || 100 }))
   )
 
+  // Traffic numbers tick once per second — labels still feel live, but
+  // this subtree re-renders 4× less often than the previous 250ms cadence
+  // (each tick also re-creates the marker nodes below, which is why those
+  // are memoized).
   useEffect(() => {
     const interval = setInterval(() => {
       setTraffic((data) =>
@@ -68,7 +77,7 @@ export function GlobeCdn({
           value: Math.max(50, t.value + Math.floor(Math.random() * 21) - 10),
         }))
       )
-    }, 250)
+    }, 1000)
     return () => clearInterval(interval)
   }, [])
 
@@ -117,11 +126,14 @@ export function GlobeCdn({
       const width = canvas.offsetWidth
       if (width === 0 || globe) return
 
+      // Mobile GPU budget: fewer dot samples + capped pixel ratio. On a
+      // 256–320px globe the density difference is imperceptible.
+      const coarse = isCoarsePointer()
       globe = createGlobe(canvas, {
-      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2),
       width, height: width,
       phi: 0, theta: 0.2, dark: 0, diffuse: 1.5,
-      mapSamples: 16000, mapBrightness: 10,
+      mapSamples: coarse ? 10000 : 16000, mapBrightness: 10,
       baseColor: [1, 1, 1],
       markerColor: [0, 0, 0],
       glowColor: [0.94, 0.93, 0.91],
@@ -180,23 +192,11 @@ export function GlobeCdn({
     }
   }
 
-  return (
-    <div className={`relative aspect-square select-none ${className}`}>
-      <style>{`
-        @keyframes pyramid-spin {
-          0% { transform: rotateX(20deg) rotateY(0deg); }
-          100% { transform: rotateX(20deg) rotateY(360deg); }
-        }
-      `}</style>
-      <canvas
-        ref={canvasRef}
-        onPointerDown={handlePointerDown}
-        style={{
-          width: "100%", height: "100%", cursor: "grab", opacity: 0,
-          transition: "opacity 1.2s ease", borderRadius: "50%", touchAction: "none",
-        }}
-      />
-      {markers.map((m) => (
+  // Markers are static per `markers` prop — memoize so the 1s traffic
+  // ticks don't re-create their DOM nodes.
+  const markerNodes = useMemo(
+    () =>
+      markers.map((m) => (
         <div
           key={m.id}
           style={{
@@ -232,7 +232,27 @@ export function GlobeCdn({
             boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
           }}>{m.region}</span>
         </div>
-      ))}
+      )),
+    [markers]
+  )
+
+  return (
+    <div className={`relative aspect-square select-none ${className}`}>
+      <style>{`
+        @keyframes pyramid-spin {
+          0% { transform: rotateX(20deg) rotateY(0deg); }
+          100% { transform: rotateX(20deg) rotateY(360deg); }
+        }
+      `}</style>
+      <canvas
+        ref={canvasRef}
+        onPointerDown={handlePointerDown}
+        style={{
+          width: "100%", height: "100%", cursor: "grab", opacity: 0,
+          transition: "opacity 1.2s ease", borderRadius: "50%", touchAction: "none",
+        }}
+      />
+      {markerNodes}
       {traffic.map((t) => (
         <div
           key={t.id}

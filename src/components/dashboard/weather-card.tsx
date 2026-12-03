@@ -45,23 +45,11 @@ export function WeatherCard({ weather }: { weather: CountryDynamic['weather'] })
                 <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground mb-2">
                   {t('weather.next24h')}
                 </div>
-                <div className="flex items-end gap-0.5 h-12">
-                  {weather.hourly.temperature.slice(0, 24).map((temp, i) => {
-                    const temps = weather.hourly.temperature.slice(0, 24);
-                    const min = Math.min(...temps);
-                    const max = Math.max(...temps);
-                    const range = Math.max(1, max - min);
-                    const h = 8 + ((temp - min) / range) * 36;
-                    return (
-                      <div
-                        key={i}
-                        className="flex-1 rounded-t bg-gradient-to-t from-amber-400 to-rose-400"
-                        style={{ height: `${h}px` }}
-                        title={`${Math.round(temp)}${weather.units.temperature} · ${weather.hourly.time[i]}`}
-                      />
-                    );
-                  })}
-                </div>
+                <HourlyBars
+                  temps={weather.hourly.temperature.slice(0, 24)}
+                  times={weather.hourly.time}
+                  unit={weather.units.temperature}
+                />
               </div>
             ) : null}
 
@@ -94,6 +82,30 @@ export function WeatherCard({ weather }: { weather: CountryDynamic['weather'] })
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/** 24h temperature bars. min/max are computed ONCE for the whole series —
+ *  the previous inline code recomputed them inside the per-bar map
+ *  (24 redundant scans + array allocations per render). */
+function HourlyBars({ temps, times, unit }: { temps: number[]; times: string[]; unit: string }) {
+  const min = Math.min(...temps);
+  const max = Math.max(...temps);
+  const range = Math.max(1, max - min);
+  return (
+    <div className="flex items-end gap-0.5 h-12">
+      {temps.map((temp, i) => {
+        const h = 8 + ((temp - min) / range) * 36;
+        return (
+          <div
+            key={i}
+            className="flex-1 rounded-t bg-gradient-to-t from-amber-400 to-rose-400"
+            style={{ height: `${h}px` }}
+            title={`${Math.round(temp)}${unit} · ${times[i]}`}
+          />
+        );
+      })}
+    </div>
   );
 }
 
