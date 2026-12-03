@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { BookUser, CalendarDays, Dices, Gamepad2, Globe2, Medal, Sparkles, Star, Swords, Trophy } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -21,16 +22,49 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { GlobeQuiz } from '@/components/playground/globe-quiz';
-import { CountryDuel } from '@/components/playground/country-duel';
-import { DailyChallenge } from '@/components/playground/daily-challenge';
-import { WorldRecords } from '@/components/playground/world-records';
-import { Passport } from '@/components/playground/passport-card';
 import { recordVisit } from '@/lib/passport';
 import { useT, useLanguage } from '@/components/language-provider';
 import { useFavorites } from '@/components/favorites-provider';
 import { useCountryList } from '@/hooks/use-country';
 import HeroShutterText from '@/components/ui/hero-shutter-text';
+
+/** Playground dialogs load on demand: each ships in its own async chunk,
+ *  so the first paint (intro screen) has less JavaScript to parse and
+ *  hydrate on phones. The chunk is fetched the first time a dialog opens.
+ *  No visual change — a brief spinner shows inside the dialog while the
+ *  chunk arrives. */
+const GlobeQuiz = dynamic(
+  () => import('@/components/playground/globe-quiz').then((m) => m.GlobeQuiz),
+  { ssr: false, loading: () => <DialogLoader /> },
+);
+const CountryDuel = dynamic(
+  () => import('@/components/playground/country-duel').then((m) => m.CountryDuel),
+  { ssr: false, loading: () => <DialogLoader /> },
+);
+const DailyChallenge = dynamic(
+  () => import('@/components/playground/daily-challenge').then((m) => m.DailyChallenge),
+  { ssr: false, loading: () => <DialogLoader /> },
+);
+const WorldRecords = dynamic(
+  () => import('@/components/playground/world-records').then((m) => m.WorldRecords),
+  { ssr: false, loading: () => <DialogLoader /> },
+);
+const Passport = dynamic(
+  () => import('@/components/playground/passport-card').then((m) => m.Passport),
+  { ssr: false, loading: () => <DialogLoader /> },
+);
+
+/** Spinner shown inside a dialog while its async chunk loads. */
+function DialogLoader() {
+  return (
+    <div className="flex h-48 items-center justify-center">
+      <div className="relative h-10 w-10">
+        <div className="absolute inset-0 animate-ping rounded-full bg-amber-400/30" />
+        <div className="absolute inset-2 animate-pulse rounded-full bg-amber-500/50" />
+      </div>
+    </div>
+  );
+}
 
 /** Quick-pick shortcuts shown on the empty state. */
 const FEATURED = [
