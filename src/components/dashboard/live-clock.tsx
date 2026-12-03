@@ -5,6 +5,29 @@ import { Clock } from 'lucide-react';
 import * as tzLookup from 'tz-lookup';
 
 /**
+ * Intl.DateTimeFormat construction is one of the most expensive Intl
+ * operations (locale data lookup + ICU object graph). The clock ticks
+ * every second, so building a formatter per tick meant thousands of ICU
+ * allocations per hour per open tab. Cache one formatter per timezone.
+ */
+const formatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function getTimeFormatter(zone: string): Intl.DateTimeFormat {
+  let fmt = formatterCache.get(zone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-GB', {
+      timeZone: zone,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    });
+    formatterCache.set(zone, fmt);
+  }
+  return fmt;
+}
+
+/**
  * LiveClock — displays the current time in the country's primary
  * timezone, with seconds (HH:MM:SS format). Updates every 1 second.
  *
@@ -133,13 +156,7 @@ function subscribe(callback: () => void): () => void {
 function formatTime(now: Date, ianaZone?: string, offsetZone?: string): string {
   try {
     if (ianaZone) {
-      return new Intl.DateTimeFormat('en-GB', {
-        timeZone: ianaZone,
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-      }).format(now);
+      return getTimeFormatter(ianaZone).format(now);
     }
     if (offsetZone) {
       const m = /^UTC([+-])(\d{1,2}):?(\d{2})?$/.exec(offsetZone);
@@ -149,13 +166,7 @@ function formatTime(now: Date, ianaZone?: string, offsetZone?: string): string {
         const minutes = m[3] ? parseInt(m[3], 10) : 0;
         const offsetMs = sign * (hours * 60 + minutes) * 60_000;
         const shifted = new Date(now.getTime() + offsetMs);
-        return new Intl.DateTimeFormat('en-GB', {
-          timeZone: 'UTC',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false,
-        }).format(shifted);
+        return getTimeFormatter('UTC').format(shifted);
       }
     }
   } catch {

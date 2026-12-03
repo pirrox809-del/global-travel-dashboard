@@ -8,7 +8,43 @@ import { useEffect, useRef } from 'react';
  * Renders a fixed, full-viewport canvas painting an animated "neural" noise
  * pattern that reacts to the pointer. Used as the ambient animated backdrop
  * for the Global Travel Dashboard — subtle via opacity + warm amber tint.
+ *
+ * ── Performance design (mobile-first, zero visual change) ──────────────
+ * 1. rAF loop ownership: the loop is cancelled on cleanup and the init
+ *    effect only re-runs when a value actually changes (stable deps).
+ *    Previously the `color` prop (an inline array literal) got a NEW
+ *    identity on every parent render: each re-render re-compiled the shader
+ *    AND leaked another never-cancelled requestAnimationFrame loop drawing
+ *    the fullscreen shader again — the main cause of phone lag.
+ *    Colour changes now just update the u_color uniform in place.
+ * 2. Frame throttle: the pattern animates glacially (speed ≈ 0.0008), so
+ *    the loop draws at ~30fps instead of 60 — visually identical, but it
+ *    halves GPU fragment work AND lets the frosted-glass bars re-composite
+ *    at half the frequency while scrolling.
+ * 3. Resolution cap: the canvas buffer renders at ≤1× CSS pixels on
+ *    coarse-pointer devices (≤1.5× on desktop) instead of ≤2× device
+ *    pixels. The noise is a smooth low-frequency pattern — the GPU upscale
+ *    is indistinguishable while cutting fragment work by 2–4×.
+ * 4. GL context hints: `powerPreference: 'low-power'` (integrated GPU on
+ *    dual-GPU laptops, no-op elsewhere) + `antialias: false` (a fullscreen
+ *    quad has no geometry edges — MSAA is useless here).
+ * 5. Debounced resize: mobile browsers fire resize when the URL bar
+ *    hides/shows during scroll; reallocating the buffer 150ms after the
+ *    last event avoids churn.
  */
+
+/** Target frame rate for the ambient animation. */
+const TARGET_FPS = 30;
+const FRAME_BUDGET_MS = 1000 / TARGET_FPS;
+
+/** Coarse pointer = touch-primary device (phones/tablets). */
+function isCoarsePointer(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(pointer: coarse)').matches
+  );
+}
+
 export function NeuralNoise({
   color = [0.9, 0.2, 0.4],
   opacity = 0.95,
@@ -22,6 +58,11 @@ export function NeuralNoise({
   const pointer = useRef({ x: 0, y: 0, tX: 0, tY: 0 });
   const glRef = useRef<WebGLRenderingContext | null>(null);
   const uniformsRef = useRef<Record<string, WebGLUniformLocation | null>>({});
+  const rafRef = useRef(0);
+  const lastDrawRef = useRef(0);
+  // Latest colour, read inside effects without re-triggering them.
+  const colorRef = useRef(color);
+  colorRef.current = color;
 
   // --- Helper functions (declared before useEffect to avoid forward-ref lint) ---
   const initShader = (): WebGLRenderingContext | null => {
@@ -79,7 +120,15 @@ export function NeuralNoise({
     `;
     const canvasEl = canvasRef.current;
     if (!canvasEl) return null;
-    const ctx = canvasEl.getContext('webgl') || canvasEl.getContext('experimental-webgl');
+    // `low-power` prefers the integrated GPU on dual-GPU machines and
+    // `antialias: false` skips MSAA — a fullscreen quad has no edges.
+    const ctx =
+      canvasEl.getContext('webgl', {
+        powerPreference: 'low-power',
+        antialias: false,
+      }) ||
+      canvasEl.getContext('webgl') ||
+      canvasEl.getContext('experimental-webgl');
     if (!ctx) {
       console.error('WebGL not supported');
       return null;
@@ -112,7 +161,7 @@ export function NeuralNoise({
       return null;
     }
     return shader;
-  }
+  };
 
   const createProgram = (gl: WebGLRenderingContext, vs: WebGLShader, fs: WebGLShader) => {
     const program = gl.createProgram();
@@ -125,7 +174,7 @@ export function NeuralNoise({
       return null;
     }
     return program;
-  }
+  };
 
   const getUniforms = (gl: WebGLRenderingContext, program: WebGLProgram) => {
     const uniforms: Record<string, WebGLUniformLocation | null> = {};
@@ -135,36 +184,44 @@ export function NeuralNoise({
       uniforms[uniformName] = gl.getUniformLocation(program, uniformName);
     }
     return uniforms;
-  }
+  };
 
   const render = () => {
     const gl = glRef.current;
     if (!gl) return;
-    const currentTime = performance.now();
-    pointer.current.x += (pointer.current.tX - pointer.current.x) * 0.2;
-    pointer.current.y += (pointer.current.tY - pointer.current.y) * 0.2;
-    gl.uniform1f(uniformsRef.current.u_time!, currentTime);
+    rafRef.current = requestAnimationFrame(render);
+    // Throttle to ~30fps — the shader animates glacially, so skipped
+    // frames are invisible. Halves GPU work + backdrop-blur recomposites.
+    const now = performance.now();
+    if (now - lastDrawRef.current < FRAME_BUDGET_MS) return;
+    lastDrawRef.current = now;
+    // 0.36 at 30fps ≈ the same follow time-constant as 0.2 at 60fps.
+    pointer.current.x += (pointer.current.tX - pointer.current.x) * 0.36;
+    pointer.current.y += (pointer.current.tY - pointer.current.y) * 0.36;
+    gl.uniform1f(uniformsRef.current.u_time!, now);
     gl.uniform2f(
       uniformsRef.current.u_pointer_position!,
       pointer.current.x / window.innerWidth,
       1 - pointer.current.y / window.innerHeight,
     );
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    requestAnimationFrame(render);
-  }
+  };
 
   const resizeCanvas = () => {
     const canvasEl = canvasRef.current;
     const gl = glRef.current;
     if (!canvasEl || !gl) return;
-    const devicePixelRatio = Math.min(window.devicePixelRatio, 2);
-    canvasEl.width = window.innerWidth * devicePixelRatio;
-    canvasEl.height = window.innerHeight * devicePixelRatio;
+    // Cap the backing-buffer resolution: phones render at 1× CSS pixels,
+    // desktops at ≤1.5× — the smooth noise upscale is indistinguishable.
+    const maxDpr = isCoarsePointer() ? 1 : 1.5;
+    const devicePixelRatio = Math.min(window.devicePixelRatio || 1, maxDpr);
+    canvasEl.width = Math.max(1, Math.round(window.innerWidth * devicePixelRatio));
+    canvasEl.height = Math.max(1, Math.round(window.innerHeight * devicePixelRatio));
     if (uniformsRef.current.u_ratio) {
       gl.uniform1f(uniformsRef.current.u_ratio!, canvasEl.width / canvasEl.height);
     }
     gl.viewport(0, 0, canvasEl.width, canvasEl.height);
-  }
+  };
 
   const setupEvents = () => {
     const updateMousePosition = (x: number, y: number) => {
@@ -176,31 +233,57 @@ export function NeuralNoise({
       if (e.targetTouches[0]) updateMousePosition(e.targetTouches[0].clientX, e.targetTouches[0].clientY);
     };
     const click = (e: MouseEvent) => updateMousePosition(e.clientX, e.clientY);
-    window.addEventListener('pointermove', pointermove);
-    window.addEventListener('touchmove', touchmove);
+    window.addEventListener('pointermove', pointermove, { passive: true });
+    window.addEventListener('touchmove', touchmove, { passive: true });
     window.addEventListener('click', click);
     return () => {
       window.removeEventListener('pointermove', pointermove);
       window.removeEventListener('touchmove', touchmove);
       window.removeEventListener('click', click);
     };
-  }
+  };
 
   useEffect(() => {
     const gl = initShader();
     if (!gl) return;
     const cleanupEvents = setupEvents();
     resizeCanvas();
-    const resizeListener = () => resizeCanvas();
+    // Debounce resize: mobile URL bars fire resize on every scroll —
+    // reallocating the buffer each time causes visible churn.
+    let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+    const resizeListener = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(resizeCanvas, 150);
+    };
     window.addEventListener('resize', resizeListener);
-    gl.uniform3f(uniformsRef.current.u_color!, color[0], color[1], color[2]);
+    gl.uniform3f(uniformsRef.current.u_color!, colorRef.current[0], colorRef.current[1], colorRef.current[2]);
     gl.uniform1f(uniformsRef.current.u_speed!, speed);
     render();
     return () => {
+      // CRITICAL: cancel the loop. Before this fix the cleanup only
+      // removed the listeners, so every effect re-run (every parent
+      // re-render!) leaked another infinite fullscreen-shader loop.
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+      clearTimeout(resizeTimer);
       window.removeEventListener('resize', resizeListener);
       cleanupEvents();
     };
-  }, [color, speed]);
+    // Stable deps: `speed` is a number prop and colour flows through
+    // colorRef + the uniform-update effect below — no more re-init
+    // (shader recompilation) on every parent render.
+  }, [speed]);
+
+  // Colour tint changes update the uniform in place — no shader
+  // recompilation, no loop restart.
+  const colorKey = color.join(',');
+  useEffect(() => {
+    const gl = glRef.current;
+    const loc = uniformsRef.current.u_color;
+    if (!gl || !loc) return;
+    const [r, g, b] = colorKey.split(',').map(Number);
+    gl.uniform3f(loc, r, g, b);
+  }, [colorKey]);
 
   return (
     <canvas
