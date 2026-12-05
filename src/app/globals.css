@@ -672,3 +672,86 @@ main [data-card] {
     display: none;
   }
 }
+
+/* ----------------------------------------------------------------
+   HeroShutterText — CSS-driven shutter reveal (compositor-friendly).
+   Same visuals as the previous framer-motion implementation, but the
+   per-character blur reveal and slice sweeps run as CSS keyframes
+   with animation-delay instead of per-frame JavaScript — a large
+   main-thread saving on phones, where 40+ characters x 4 animated
+   spans each used to be a JS animation loop.
+   ---------------------------------------------------------------- */
+@keyframes shutter-char-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+.shutter-char {
+  animation: shutter-char-in 0.8s cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+
+/* Reduced-motion variant: opacity-only reveal (blur skipped). */
+@keyframes shutter-char-in-rm {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.shutter-char-rm {
+  animation: shutter-char-in-rm 0.8s ease-out both;
+}
+
+/* Slice sweeps: alternating directions, opacity 0 -> 1 -> 0. */
+@keyframes shutter-sweep-lr {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+@keyframes shutter-sweep-rl {
+  0% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+.shutter-slice {
+  animation-duration: 0.7s;
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: both;
+}
+.shutter-slice-lr {
+  animation-name: shutter-sweep-lr;
+}
+.shutter-slice-rl {
+  animation-name: shutter-sweep-rl;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shutter-char,
+  .shutter-char-rm,
+  .shutter-slice {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
