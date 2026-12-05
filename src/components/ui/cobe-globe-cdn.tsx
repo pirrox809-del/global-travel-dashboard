@@ -66,9 +66,7 @@ export function GlobeCdn({
   )
 
   // Traffic numbers tick once per second — labels still feel live, but
-  // this subtree re-renders 4× less often than the previous 250ms cadence
-  // (each tick also re-creates the marker nodes below, which is why those
-  // are memoized).
+  // this subtree re-renders 4× less often than the previous 250ms cadence.
   useEffect(() => {
     const interval = setInterval(() => {
       setTraffic((data) =>
@@ -143,15 +141,21 @@ export function GlobeCdn({
       arcColor: [0, 0, 0],
       arcWidth: 0.5, arcHeight: 0.25, opacity: 0.7,
     })
-    function animate() {
-      if (!isPausedRef.current) phi += speed
+    // Phones: throttle the render loop to ~30fps (half the draw calls,
+    // imperceptible on a slowly rotating globe) and double the per-frame
+    // rotation step so the visual speed stays identical.
+    let lastT = 0
+    function animate(ts: number) {
+      animationId = requestAnimationFrame(animate)
+      if (coarse && ts - lastT < 33) return
+      lastT = ts
+      if (!isPausedRef.current) phi += coarse ? speed * 2 : speed
       globe!.update({
         phi: phi + phiOffsetRef.current + dragOffset.current.phi,
         theta: 0.2 + thetaOffsetRef.current + dragOffset.current.theta,
       })
-      animationId = requestAnimationFrame(animate)
     }
-      animate()
+      animationId = requestAnimationFrame(animate)
       setTimeout(() => canvas && (canvas.style.opacity = "1"))
     }
 

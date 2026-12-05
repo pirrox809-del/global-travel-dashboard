@@ -10,30 +10,27 @@ import { useEffect, useRef } from 'react';
  * for the Global Travel Dashboard — subtle via opacity + warm amber tint.
  *
  * ── Performance design (mobile-first, zero visual change) ──────────────
- * 1. rAF loop ownership: the loop is cancelled on cleanup and the init
- *    effect only re-runs when a value actually changes (stable deps).
- *    Previously the `color` prop (an inline array literal) got a NEW
- *    identity on every parent render: each re-render re-compiled the shader
- *    AND leaked another never-cancelled requestAnimationFrame loop drawing
- *    the fullscreen shader again — the main cause of phone lag.
- *    Colour changes now just update the u_color uniform in place.
- * 2. Frame throttle: the pattern animates glacially (speed ≈ 0.0008), so
- *    the loop draws at ~30fps instead of 60 — visually identical, but it
- *    halves GPU fragment work AND lets the frosted-glass bars re-composite
- *    at half the frequency while scrolling.
- * 3. Resolution cap: the canvas buffer renders at ≤1× CSS pixels on
- *    coarse-pointer devices (≤1.5× on desktop) instead of ≤2× device
- *    pixels. The noise is a smooth low-frequency pattern — the GPU upscale
- *    is indistinguishable while cutting fragment work by 2–4×.
- * 4. GL context hints: `powerPreference: 'low-power'` (integrated GPU on
- *    dual-GPU laptops, no-op elsewhere) + `antialias: false` (a fullscreen
- *    quad has no geometry edges — MSAA is useless here).
- * 5. Debounced resize: mobile browsers fire resize when the URL bar
- *    hides/shows during scroll; reallocating the buffer 150ms after the
- *    last event avoids churn.
+ * 1. MOBILE LITE (touch devices): the shader draws ONE static frame and
+ *    never runs an animation loop — the GPU is completely idle afterwards.
+ *    The pattern animates glacially (speed ≈ 0.0008), so a frozen frame is
+ *    visually indistinguishable from the animation, while removing the
+ *    single largest continuous GPU cost on phones (fullscreen fragment
+ *    shading every frame) AND making the frosted-glass bars trivially
+ *    cheap to composite while scrolling (nothing moves behind them).
+ * 2. Desktop: loop throttled to ~30fps with stable effect deps. The `color`
+ *    prop flows through a ref + a uniform-update effect, so parent
+ *    re-renders never re-init the shader or leak loops (the original bug:
+ *    the inline array prop changed identity every render and each re-init
+ *    leaked another never-cancelled rAF loop drawing the fullscreen shader).
+ * 3. Resolution cap: phones render at ≤1× CSS pixels, desktops at ≤1.5×.
+ *    The noise is a smooth low-frequency pattern — the upscale is
+ *    indistinguishable while cutting fragment work by 2–4×.
+ * 4. GL context hints: `powerPreference: 'low-power'` + `antialias: false`
+ *    (a fullscreen quad has no geometry edges — MSAA is useless here).
+ * 5. Debounced resize: mobile URL bars fire resize during scroll.
  */
 
-/** Target frame rate for the ambient animation. */
+/** Target frame rate for the ambient animation (desktop only). */
 const TARGET_FPS = 30;
 const FRAME_BUDGET_MS = 1000 / TARGET_FPS;
 
@@ -148,7 +145,7 @@ export function NeuralNoise({
     ctx.enableVertexAttribArray(positionLocation);
     ctx.vertexAttribPointer(positionLocation, 2, ctx.FLOAT, false, 0, 0);
     return ctx;
-  }
+  };
 
   const createShader = (gl: WebGLRenderingContext, source: string, type: number) => {
     const shader = gl.createShader(type);
@@ -186,25 +183,31 @@ export function NeuralNoise({
     return uniforms;
   };
 
-  const render = () => {
+  /** Draw one frame with the current uniforms. */
+  const drawFrame = () => {
     const gl = glRef.current;
     if (!gl) return;
-    rafRef.current = requestAnimationFrame(render);
-    // Throttle to ~30fps — the shader animates glacially, so skipped
-    // frames are invisible. Halves GPU work + backdrop-blur recomposites.
-    const now = performance.now();
-    if (now - lastDrawRef.current < FRAME_BUDGET_MS) return;
-    lastDrawRef.current = now;
-    // 0.36 at 30fps ≈ the same follow time-constant as 0.2 at 60fps.
-    pointer.current.x += (pointer.current.tX - pointer.current.x) * 0.36;
-    pointer.current.y += (pointer.current.tY - pointer.current.y) * 0.36;
-    gl.uniform1f(uniformsRef.current.u_time!, now);
+    gl.uniform1f(uniformsRef.current.u_time!, performance.now());
     gl.uniform2f(
       uniformsRef.current.u_pointer_position!,
       pointer.current.x / window.innerWidth,
       1 - pointer.current.y / window.innerHeight,
     );
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+
+  /** Desktop loop — throttled to ~30fps. */
+  const render = () => {
+    const gl = glRef.current;
+    if (!gl) return;
+    rafRef.current = requestAnimationFrame(render);
+    const now = performance.now();
+    if (now - lastDrawRef.current < FRAME_BUDGET_MS) return;
+    lastDrawRef.current = now;
+    // 0.36 at 30fps ≈ the same follow time-constant as 0.2 at 60fps.
+    pointer.current.x += (pointer.current.tX - pointer.current.x) * 0.36;
+    pointer.current.y += (pointer.current.tY - pointer.current.y) * 0.36;
+    drawFrame();
   };
 
   const resizeCanvas = () => {
@@ -246,32 +249,44 @@ export function NeuralNoise({
   useEffect(() => {
     const gl = initShader();
     if (!gl) return;
-    const cleanupEvents = setupEvents();
+    const coarse = isCoarsePointer();
     resizeCanvas();
-    // Debounce resize: mobile URL bars fire resize on every scroll —
-    // reallocating the buffer each time causes visible churn.
+    gl.uniform3f(uniformsRef.current.u_color!, colorRef.current[0], colorRef.current[1], colorRef.current[2]);
+    gl.uniform1f(uniformsRef.current.u_speed!, speed);
+
+    let cleanupEvents: (() => void) | null = null;
     let resizeTimer: ReturnType<typeof setTimeout> | undefined;
     const resizeListener = () => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(resizeCanvas, 150);
+      resizeTimer = setTimeout(() => {
+        resizeCanvas();
+        // Redraw the static frame at the new size on touch devices.
+        if (coarse) drawFrame();
+      }, 150);
     };
     window.addEventListener('resize', resizeListener);
-    gl.uniform3f(uniformsRef.current.u_color!, colorRef.current[0], colorRef.current[1], colorRef.current[2]);
-    gl.uniform1f(uniformsRef.current.u_speed!, speed);
-    render();
+
+    if (coarse) {
+      // ── MOBILE LITE: one static frame, centred pointer falloff so the
+      // pattern stays symmetric. No rAF loop, no pointer listeners —
+      // zero continuous GPU/CPU cost for the whole session.
+      pointer.current.x = window.innerWidth / 2;
+      pointer.current.y = window.innerHeight / 2;
+      drawFrame();
+    } else {
+      cleanupEvents = setupEvents();
+      render();
+    }
+
     return () => {
-      // CRITICAL: cancel the loop. Before this fix the cleanup only
-      // removed the listeners, so every effect re-run (every parent
-      // re-render!) leaked another infinite fullscreen-shader loop.
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       rafRef.current = 0;
       clearTimeout(resizeTimer);
       window.removeEventListener('resize', resizeListener);
-      cleanupEvents();
+      cleanupEvents?.();
     };
     // Stable deps: `speed` is a number prop and colour flows through
-    // colorRef + the uniform-update effect below — no more re-init
-    // (shader recompilation) on every parent render.
+    // colorRef + the uniform-update effect below.
   }, [speed]);
 
   // Colour tint changes update the uniform in place — no shader

@@ -328,11 +328,6 @@
 
 /* ----------------------------------------------------------------
    Global Travel Dashboard — ambient styles
-   - Warm, paper-like gradient base (light) / deep ink (dark)
-   - The animated NeuralNoise shader is layered ABOVE this gradient but
-     BELOW all content (z-0). Frosted-glass cards let it peek through.
-   - Custom scrollbars for the long card lists.
-   - Staggered card-entrance animation for a fluid, premium feel.
    ---------------------------------------------------------------- */
 @layer utilities {
   .dashboard-bg {
@@ -525,11 +520,8 @@
 
 /* Custom airplane cursor — hide the OS default arrow cursor on fine-pointer
    devices so the small amber airplane (rendered by <AirplaneCursor />) is the
-   ONLY visible cursor inside the site. When the pointer leaves the browser
-   window, the OS cursor returns automatically (the airplane component listens
-   to pointerleave/pointerenter on the document and hides itself).
-
-   Touch / coarse-pointer devices keep their native cursor. */
+   ONLY visible cursor inside the site. Touch / coarse-pointer devices keep
+   their native cursor. */
 @media (pointer: fine) {
   *,
   *::before,
@@ -547,7 +539,7 @@
 }
 
 /* ----------------------------------------------------------------
-   Performance — mobile-first optimizations (zero visual change)
+   Performance — optimizations
    ---------------------------------------------------------------- */
 
 /* Offscreen dashboard cards skip layout/paint/JS work while scrolling.
@@ -559,30 +551,11 @@ main [data-card] {
   contain-intrinsic-size: auto 300px;
 }
 
-/* The frosted-glass bars use 24px backdrop blurs. On phones,
-   backdrop-filter is the single most expensive composite effect, and
-   the sticky bars re-filter EVERY frame over the animated noise canvas
-   while scrolling. Over this smooth, low-frequency background a 16px
-   blur is visually indistinguishable from 24px — but much cheaper to
-   composite. (Unlayered rules win over Tailwind's @layer utilities.) */
-@media (max-width: 640px) {
-  .backdrop-blur-xl {
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-  }
-  .backdrop-blur-md {
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-  }
-}
-
 /* ----------------------------------------------------------------
    HeroShutterText — CSS-driven shutter reveal (compositor-friendly).
    Same visuals as the previous framer-motion implementation, but the
    per-character blur reveal and slice sweeps run as CSS keyframes
-   with animation-delay instead of per-frame JavaScript — a large
-   main-thread saving on phones, where 40+ characters x 4 animated
-   spans each used to be a JS animation loop.
+   with animation-delay instead of per-frame JavaScript.
    ---------------------------------------------------------------- */
 @keyframes shutter-char-in {
   from {
@@ -656,5 +629,46 @@ main [data-card] {
   .shutter-slice {
     animation: none !important;
     opacity: 1 !important;
+  }
+}
+
+/* ----------------------------------------------------------------
+   MOBILE LITE MODE — phones & small tablets (<768px).
+   Most visitors are on phones: trade decorative effects for fluidity.
+   The desktop experience keeps everything above, unchanged.
+   ---------------------------------------------------------------- */
+@media (max-width: 767px) {
+  /* 1. No backdrop-filter — the single most expensive composite
+        effect on mobile GPUs (the sticky bars + every glass card
+        re-filter the page on each scroll frame). The NeuralNoise
+        backdrop is STATIC on phones (see neural-noise.tsx), so the
+        glass look stays calm without the blur. */
+  .backdrop-blur-xl,
+  .backdrop-blur-lg,
+  .backdrop-blur-md,
+  .backdrop-blur-sm,
+  .backdrop-blur {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  /* 2. Instant cards: skip the staggered entrance animations so
+        content appears immediately and nothing animates during
+        the first seconds (when the page is busiest) or while
+        scrolling. */
+  .animate-card-in,
+  .animate-fade-up,
+  .stagger > * {
+    animation: none !important;
+  }
+
+  /* 3. Shutter title: gentle opacity-only reveal — no blur filters
+        (each blurred glyph re-rasterizes every frame) and no slice
+        sweeps (3 extra layers per character). */
+  .shutter-char {
+    animation: shutter-char-in-rm 0.5s ease-out both;
+  }
+  .shutter-slice {
+    display: none;
   }
 }
