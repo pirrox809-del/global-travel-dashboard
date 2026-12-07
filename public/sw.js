@@ -1,0 +1,114 @@
+/**
+ * sw.js — Global Travel Dashboard Service Worker.
+ *
+ * Caching strategy per request kind:
+ *   /data/**            stale-while-revalidate: instant from cache, refreshed
+ *                        in the background (nightly workflow keeps it fresh)
+ *   /_next/static/**,
+ *   images/fonts        cache-first (content-hashed, immutable)
+ *   page navigations     network-first with cached '/' as offline fallback
+ *   /api/**              never intercepted — always live network (the app's
+ *                        own fallback chain handles those)
+ */
+const VERSION = 'v1';
+const DATA_CACHE = `gtd-data-${VERSION}`;
+const ASSET_CACHE = `gtd-assets-${VERSION}`;
+const PAGE_CACHE = `gtd-pages-${VERSION}`;
+
+const PRECACHE = ['/', '/data/countries-lite.json'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(DATA_CACHE);
+      // Best-effort precache: app shell + the light country list.
+      await Promise.allSettled(PRECACHE.map((url) => cache.add(url)));
+      await self.skipWaiting();
+    })(),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys.filter((k) => !k.endsWith(VERSION)).map((k) => caches.delete(k)),
+      );
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Live API routes: never cached, never intercepted.
+  if (url.pathname.startsWith('/api/')) return;
+
+  // Pre-baked static data: stale-while-revalidate.
+  if (url.pathname.startsWith('/data/')) {
+    event.respondWith(staleWhileRevalidate(DATA_CACHE, req));
+    return;
+  }
+
+  // Content-hashed build assets + images/fonts: cache-first.
+  if (url.pathname.startsWith('/_next/static/') || /\.(png|jpe?g|svg|webp|ico|woff2?)$/.test(url.pathname)) {
+    event.respondWith(cacheFirst(ASSET_CACHE, req));
+    return;
+  }
+
+  // Page navigations: network-first, cached shell as offline fallback.
+  if (req.mode === 'navigate') {
+    event.respondWith(networkFirst(PAGE_CACHE, req));
+  }
+});
+
+async function staleWhileRevalidate(cacheName, req) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(req);
+  const network = fetch(req)
+    .then((res) => {
+      if (res && res.ok) cache.put(req, res.clone());
+      return res;
+    })
+    .catch(() => undefined);
+  return cached || (await network) || offlineFallback();
+}
+
+async function cacheFirst(cacheName, req) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(req);
+  if (cached) return cached;
+  try {
+    const res = await fetch(req);
+    if (res && res.ok) cache.put(req, res.clone());
+    return res;
+  } catch (err) {
+    return offlineFallback();
+  }
+}
+
+async function networkFirst(cacheName, req) {
+  const cache = await caches.open(cacheName);
+  try {
+    const res = await fetch(req);
+    if (res && res.ok) cache.put(req, res.clone());
+    return res;
+  } catch (err) {
+    const cached = (await cache.match(req)) || (await cache.match('/'));
+    if (cached) return cached;
+    return offlineFallback();
+  }
+}
+
+function offlineFallback() {
+  return new Response('Offline — Global Travel Dashboard needs a connection for this resource.', {
+    status: 503,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+}
