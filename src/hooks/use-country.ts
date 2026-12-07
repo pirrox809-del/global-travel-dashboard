@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { fetchCountryDetail, fetchCountryList } from '@/lib/country-data';
 import type {
   AggregatedCountry,
   CountryListItem,
@@ -9,21 +10,31 @@ import type {
 import { useLanguage } from '@/components/language-provider';
 import type { Locale } from '@/lib/i18n';
 
-/** Fetch + cache the full country list (for the selector). */
+/**
+ * Fetch + cache the full country list (for the selector).
+ *
+ * STATIC-FIRST: reads the pre-baked /data/countries-lite.json from the CDN
+ * (fast, edge-cached). Falls back to a 24h localStorage copy, then to the
+ * original /api/countries route. The response shape is the exact same one
+ * the API returns — no UI change needed.
+ */
 export function useCountryList() {
   return useQuery<{ countries: CountryListItem[]; synced: boolean; count: number }>({
     queryKey: ['countries', 'list'],
-    queryFn: async () => {
-      const res = await fetch('/api/countries', { cache: 'no-store' });
-      if (!res.ok) throw new Error('Failed to load country list');
-      return res.json();
-    },
+    queryFn: fetchCountryList,
     staleTime: 10 * 60 * 1000,
   });
 }
 
 /**
  * Fetch + cache the aggregated dashboard for one country.
+ *
+ * STATIC-FIRST: tries the pre-baked /data/countries/{CC}.json (CDN, fast);
+ * falls back to a 24h localStorage copy, then to the original
+ * /api/countries/{code}?lang= route. The static file is served only when it
+ * was baked for the same language AND already contains the (non-stale) AI
+ * content — otherwise the API path runs as before, so per-locale LLM
+ * generation and the polling below behave exactly as before.
  *
  * AUTO-REFETCH: when the API returns `meta.contentGenerating === true`, it
  * means the LLM content is being generated in the background (fire-and-forget).
@@ -40,14 +51,7 @@ export function useCountry(code: string | null) {
   const query = useQuery<AggregatedCountry>({
     queryKey: ['country', code, locale as Locale],
     enabled: !!code,
-    queryFn: async () => {
-      const res = await fetch(`/api/countries/${code}?lang=${locale}`, { cache: 'no-store' });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || `Failed to load country ${code}`);
-      }
-      return res.json();
-    },
+    queryFn: async () => fetchCountryDetail(code as string, locale),
     staleTime: 60 * 1000,
   });
 
