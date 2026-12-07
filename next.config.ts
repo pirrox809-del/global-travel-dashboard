@@ -11,6 +11,23 @@ const nextConfig: NextConfig = {
     "/api/**/*": ["./db/custom.db"],
     "/": ["./db/custom.db"],
   },
+  async headers() {
+    return [
+      {
+        // Pre-baked static country data (public/data): fresh for 1h, then
+        // serve stale while the CDN revalidates in the background for up to
+        // a week. The nightly "Sync country data" workflow keeps the files
+        // themselves fresh, so this only smooths the rollout window.
+        source: "/data/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=3600, stale-while-revalidate=604800",
+          },
+        ],
+      },
+    ];
+  },
   /* config options here */
   typescript: {
     ignoreBuildErrors: true,
