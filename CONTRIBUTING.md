@@ -1,13 +1,13 @@
 # Contributing to Global Travel Dashboard
 
-First of all — **thank you**! 🌍 This project started as a fun way to learn web development, and every kind of contribution makes it better.
+First of all — **thank you**! This project started as a fun way to learn web development, and every kind of contribution makes it better.
 
 ## Ways to help
 
-- 🐛 **Bug reports** — open an issue using the bug template
-- 💡 **Feature ideas** — open an issue using the feature template
-- 🌐 **Translations** — the UI ships in EN / ES / IT / FR; new locales are welcome
-- 🔧 **Code** — pick an open issue (look for `good first issue`), comment that you're on it, and open a pull request
+- **Bug reports** — open an issue using the bug template
+- **Feature ideas** — open an issue using the feature template
+- **Translations** — the UI ships in EN / ES / IT / FR; new locales are welcome
+- **Code** — pick an open issue (look for `good first issue`), comment that you're on it, and open a pull request
 
 ## Running locally
 
@@ -49,9 +49,9 @@ The SQLite database (`db/custom.db`) ships pre-populated, so the site works imme
 
 ## A note on the automated commits
 
-Two bots work on this repository, and you'll see their commits appear on their own. Please don't fight them; they're the site's immune system. 🙂
+Two bots work on this repository, and you'll see their commits appear on their own. Please don't fight them; they're the site's immune system.
 
 - **Vercel Cron** (daily 03:00 UTC) refreshes the oldest AI briefs and commits the updated SQLite file: look for `chore(data): daily auto-refresh of country briefs [cron]`.
 - **GitHub Actions** (nightly 04:30 UTC, "Sync country data" workflow) re-exports the static JSON for all 250 countries and commits it: look for `chore(data): refresh pre-baked country JSON (nightly sync)` from `github-actions[bot]`.
 
-Both bots only touch data files — never source code — and both are documented in the [README automation section](README.md#automation-two-built-in-bots).
+Both bots only touch data files — never source code — and both are documented in the [README automation section](README.md#automation-two-bots-keep-it-fresh).
