@@ -1,21 +1,22 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ArrowRight, CloudSun, Euro, ShieldCheck, Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { CloudSun, Euro, ShieldCheck, Sparkles } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { useLanguage } from '@/components/language-provider';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { SunMoonThemeToggle } from '@/components/ui/sun-moon-theme-toggle';
 import { GlobeCdn } from '@/components/ui/cobe-globe-cdn';
-import HeroShutterText from '@/components/ui/hero-shutter-text';
+import { LandmarkHero } from '@/components/landmark-hero';
 
 /**
  * IntroScreen — the landing / hero screen shown on first visit.
  *
- * A full-screen editorial cover: a poetic one-liner, the product promise,
- * four feature pills, and a single call-to-action that reveals the dashboard.
+ * Two acts:
+ * 1. The cinematic opening (<LandmarkHero />): a full-width band of real
+ *    landmark photography streaming around a curved 3D row, carrying the
+ *    shutter title, the one-line promise and the call-to-action.
+ * 2. The interactive globe with the four feature pills below it.
  */
 export function IntroScreen({ onEnter }: { onEnter: () => void }) {
   const { t } = useLanguage();
@@ -40,63 +41,30 @@ export function IntroScreen({ onEnter }: { onEnter: () => void }) {
         <SunMoonThemeToggle size={36} />
       </div>
 
-      {/* Centered hero content */}
-      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:px-6">
+      {/* Act 1 — the cinematic landmark photo band.
+          Real photos of world landmarks stream around a curved 3D row;
+          the site title and the call-to-action ride on top of it. */}
+      <LandmarkHero onEnter={onEnter} />
+
+      {/* Act 2 — interactive globe, feature pills, hint */}
+      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center px-4 pb-16 pt-12 text-center sm:px-6 sm:pt-16">
         {/* Interactive 3D globe (cobe) — auto-rotates, drag to spin,
             CDN markers + arcs show fake traffic between major cities. */}
         <motion.div
           initial={{ opacity: 0, scale: 0.85 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-          className="relative mb-8 h-64 w-64 sm:h-80 sm:w-80"
+          className="relative mb-8 h-56 w-56 sm:h-72 sm:w-72"
         >
           <GlobeCdn />
         </motion.div>
-
-        {/* Badge */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.15 }}
-        >
-          <Badge variant="outline" className="mb-6 gap-1.5 bg-background/60 px-3 py-1 text-xs backdrop-blur-md">
-            <Sparkles className="size-3 text-amber-500" />
-            {t('intro.badge')}
-          </Badge>
-        </motion.div>
-
-        {/* Title — shutter-blinds reveal, character by character.
-            Replayable via the small refresh control. */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-        >
-          <HeroShutterText
-            lines={[
-              { text: t('intro.title1'), className: 'text-foreground' },
-              { text: t('intro.title2'), className: 'text-muted-foreground' },
-            ]}
-            replayLabel={t('intro.replay')}
-          />
-        </motion.div>
-
-        {/* Subtitle */}
-        <motion.p
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-6 max-w-xl text-balance text-lg font-light text-foreground/80 sm:text-xl"
-        >
-          {t('intro.subtitle')}
-        </motion.p>
 
         {/* Body */}
         <motion.p
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-3 max-w-lg text-sm text-muted-foreground sm:text-base"
+          transition={{ duration: 0.7, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          className="max-w-xl text-balance text-base font-light text-foreground/80 sm:text-lg"
         >
           {t('intro.body')}
         </motion.p>
@@ -105,15 +73,15 @@ export function IntroScreen({ onEnter }: { onEnter: () => void }) {
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-10 grid w-full max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4"
+          transition={{ duration: 0.7, delay: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-8 grid w-full max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4"
         >
           {features.map((f, i) => (
             <motion.div
               key={f.title}
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.4, delay: 0.7 + i * 0.08, ease: 'easeOut' }}
+              transition={{ duration: 0.4, delay: 0.55 + i * 0.08, ease: 'easeOut' }}
             >
               <Card className="h-full border-border/40 bg-card/50 backdrop-blur-md">
                 <CardContent className="flex flex-col items-center gap-2 px-3 py-4 text-center">
@@ -130,29 +98,12 @@ export function IntroScreen({ onEnter }: { onEnter: () => void }) {
           ))}
         </motion.div>
 
-        {/* CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 1.05, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-12"
-        >
-          <Button
-            size="lg"
-            onClick={onEnter}
-            className="group h-12 gap-2 rounded-full border border-border/60 bg-background/60 px-8 text-base font-medium text-foreground backdrop-blur-md transition-all hover:border-foreground/30 hover:bg-foreground hover:text-background"
-          >
-            {t('intro.cta')}
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-          </Button>
-        </motion.div>
-
         {/* Hint */}
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ duration: 0.7, delay: 1.2 }}
-          className="mt-6 text-[11px] text-muted-foreground/70"
+          transition={{ duration: 0.7, delay: 0.9 }}
+          className="mt-10 text-[11px] text-muted-foreground/70"
         >
           {t('intro.hint')}
         </motion.p>
