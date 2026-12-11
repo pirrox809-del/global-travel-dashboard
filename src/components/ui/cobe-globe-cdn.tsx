@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useCallback, useState, useMemo } from "react"
+import { useEffect, useRef, useCallback, useMemo } from "react"
 import createGlobe from "cobe"
 
 interface CdnMarker {
@@ -22,6 +22,9 @@ interface GlobeCdnProps {
   speed?: number
 }
 
+// Seven regions, each at least a quarter-turn from its neighbours, so the
+// anchored pills can never collide as the globe turns. The denser Northern
+// Europe / SE Asia cluster (arn1, dub1, sin1) is left out on purpose.
 const defaultMarkers: CdnMarker[] = [
   { id: "cdn-iad", location: [38.95, -77.45], region: "iad1" },
   { id: "cdn-sfo", location: [37.62, -122.38], region: "sfo1" },
@@ -29,16 +32,12 @@ const defaultMarkers: CdnMarker[] = [
   { id: "cdn-hnd", location: [35.55, 139.78], region: "hnd1" },
   { id: "cdn-syd", location: [-33.95, 151.18], region: "syd1" },
   { id: "cdn-gru", location: [-23.43, -46.47], region: "gru1" },
-  { id: "cdn-sin", location: [1.36, 103.99], region: "sin1" },
-  { id: "cdn-arn", location: [59.65, 17.93], region: "arn1" },
-  { id: "cdn-dub", location: [53.43, -6.25], region: "dub1" },
   { id: "cdn-bom", location: [19.09, 72.87], region: "bom1" },
 ]
 
 const defaultArcs: CdnArc[] = [
   { id: "cdn-arc-1", from: [38.95, -77.45], to: [49.01, 2.55] },
   { id: "cdn-arc-2", from: [37.62, -122.38], to: [35.55, 139.78] },
-  { id: "cdn-arc-3", from: [49.01, 2.55], to: [1.36, 103.99] },
   { id: "cdn-arc-4", from: [38.95, -77.45], to: [-23.43, -46.47] },
   { id: "cdn-arc-5", from: [35.55, 139.78], to: [-33.95, 151.18] },
   { id: "cdn-arc-6", from: [49.01, 2.55], to: [19.09, 72.87] },
@@ -61,23 +60,6 @@ export function GlobeCdn({
   const phiOffsetRef = useRef(0)
   const thetaOffsetRef = useRef(0)
   const isPausedRef = useRef(false)
-  const [traffic, setTraffic] = useState(() =>
-    defaultArcs.map((a, i) => ({ id: a.id, value: [420, 380, 290, 185, 156, 134][i] || 100 }))
-  )
-
-  // Traffic numbers tick once per second — labels still feel live, but
-  // this subtree re-renders 4× less often than the previous 250ms cadence.
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setTraffic((data) =>
-        data.map((t) => ({
-          ...t,
-          value: Math.max(50, t.value + Math.floor(Math.random() * 21) - 10),
-        }))
-      )
-    }, 1000)
-    return () => clearInterval(interval)
-  }, [])
 
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
     pointerInteracting.current = { x: e.clientX, y: e.clientY }
@@ -196,8 +178,8 @@ export function GlobeCdn({
     }
   }
 
-  // Markers are static per `markers` prop — memoize so the 1s traffic
-  // ticks don't re-create their DOM nodes.
+  // Markers are static per `markers` prop — memoize so re-renders never
+  // re-create their DOM nodes.
   const markerNodes = useMemo(
     () =>
       markers.map((m) => (
@@ -230,8 +212,8 @@ export function GlobeCdn({
             ))}
           </div>
           <span style={{
-            fontFamily: "monospace", fontSize: "0.55rem", color: "#000",
-            background: "#fff", padding: "2px 6px", borderRadius: 3,
+            fontFamily: "monospace", fontSize: "0.5rem", color: "#000",
+            background: "#fff", padding: "1.5px 5px", borderRadius: 3,
             letterSpacing: "0.05em", whiteSpace: "nowrap" as const,
             boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
           }}>{m.region}</span>
@@ -257,32 +239,6 @@ export function GlobeCdn({
         }}
       />
       {markerNodes}
-      {traffic.map((t) => (
-        <div
-          key={t.id}
-          style={{
-            position: "absolute",
-            // @ts-expect-error CSS Anchor Positioning
-            positionAnchor: `--cobe-arc-${t.id}`,
-            bottom: "anchor(top)",
-            left: "anchor(center)",
-            translate: "-50% 0",
-            fontFamily: "monospace",
-            fontSize: "0.5rem",
-            color: "#fff",
-            background: "#000",
-            padding: "3px 8px",
-            borderRadius: 4,
-            whiteSpace: "nowrap" as const,
-            pointerEvents: "none" as const,
-            opacity: `var(--cobe-visible-arc-${t.id}, 0)`,
-            filter: `blur(calc((1 - var(--cobe-visible-arc-${t.id}, 0)) * 8px))`,
-            transition: "opacity 0.3s, filter 0.3s",
-          }}
-        >
-          {t.value}k req/s
-        </div>
-      ))}
     </div>
   )
 }
