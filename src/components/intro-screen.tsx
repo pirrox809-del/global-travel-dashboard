@@ -12,11 +12,10 @@ import { LandmarkHero } from '@/components/landmark-hero';
 /**
  * IntroScreen — the landing / hero screen shown on first visit.
  *
- * Two acts:
- * 1. The cinematic opening (<LandmarkHero />): a full-width band of real
- *    landmark photography streaming around a curved 3D row, carrying the
- *    shutter title, the one-line promise and the call-to-action.
- * 2. The interactive globe with the four feature pills below it.
+ * Two acts, each a full screen:
+ * 1. The cinematic opening (<LandmarkHero />): title and call-to-action on
+ *    the clean background, the landmark photo strip pinned underneath.
+ * 2. The interactive globe with the body line and the four feature pills.
  */
 export function IntroScreen({ onEnter }: { onEnter: () => void }) {
   const { t } = useLanguage();
@@ -42,12 +41,16 @@ export function IntroScreen({ onEnter }: { onEnter: () => void }) {
       </div>
 
       {/* Act 1 — the cinematic landmark photo band.
-          Real photos of world landmarks stream around a curved 3D row;
-          the site title and the call-to-action ride on top of it. */}
+          Real photos of world landmarks stream around a curved 3D row in a
+          full-screen act: title and call-to-action on the clean background
+          above, the photo strip pinned underneath them. */}
       <LandmarkHero onEnter={onEnter} />
 
-      {/* Act 2 — interactive globe, feature pills, hint */}
-      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center px-4 pb-16 pt-12 text-center sm:px-6 sm:pt-16">
+      {/* Act 2 — interactive globe, feature pills, hint.
+          Its own full screen, content centred: the fold always falls on
+          the photo band above (a strip that may continue) or between the
+          two acts, never through the globe sphere. */}
+      <div className="mx-auto flex min-h-[100svh] w-full max-w-4xl flex-col items-center justify-center px-4 py-12 text-center sm:px-6">
         {/* Interactive 3D globe (cobe) — auto-rotates, drag to spin,
             CDN markers + arcs show fake traffic between major cities. */}
         <motion.div
