@@ -37,12 +37,18 @@ const LANDMARKS: TiltedGridImage[] = [
 ];
 
 /**
- * LandmarkHero — the cinematic opening of the landing screen.
+ * LandmarkHero — the opening of the landing screen, in two clean layers.
  *
- * A full-width band of real travel photography streams around a 3D
- * cylinder: the centre faces the viewer flat, the ends curl toward the
- * lens and fade into the page. The site's shutter title, subtitle and
- * call-to-action ride above the band, clear of the image stream.
+ * Layer 1 — text: badge, shutter title, subtitle and call-to-action sit on
+ * the page's own background, in normal flow. Nothing rides on top of the
+ * photos any more, so the title can never collide with the image stream
+ * whatever the viewport does.
+ *
+ * Layer 2 — the band: the same curved 3D stream of landmark photography,
+ * now as its own strip that fills whatever height the text leaves free,
+ * pinned to the bottom edge of the first screen. The fold always lands on
+ * the strip (which may continue below) and never slices the interactive
+ * globe, which gets a full screen of its own in IntroScreen.
  *
  * The band is transform-only (compositor-driven, zero per-frame JS) and
  * freezes to a still under prefers-reduced-motion — matching the site's
@@ -52,59 +58,67 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
   const { t } = useLanguage();
 
   return (
-    <TiltedGridHero
-      images={LANDMARKS}
-      axis={58}
-      className="relative h-[clamp(480px,72svh,640px)] w-full"
-    >
-      <div className="relative z-10 flex h-full w-full flex-col items-center justify-between py-8 text-center sm:py-10">
-        {/* Above the image stream: badge + shutter title */}
-        <div className="flex w-full flex-col items-center px-4 sm:px-6">
-          <Badge
-            variant="outline"
-            className="gap-1.5 bg-background/60 px-3 py-1 text-xs backdrop-blur-md"
-          >
-            <Sparkles className="size-3 text-amber-500" />
-            {t('intro.badge')}
-          </Badge>
-          <div className="mt-5">
-            <HeroShutterText
-              lines={[
-                { text: t('intro.title1'), className: 'text-foreground' },
-                { text: t('intro.title2'), className: 'text-muted-foreground' },
-              ]}
-              charClassName="text-[clamp(2.25rem,6vw,4rem)]"
-              replayLabel={t('intro.replay')}
-            />
-          </div>
+    <section className="relative flex min-h-[100svh] w-full flex-col">
+      {/* Layer 1 — text on the clean page background */}
+      <div className="flex w-full flex-col items-center px-4 pt-10 text-center sm:px-6 sm:pt-14">
+        <Badge
+          variant="outline"
+          className="gap-1.5 bg-background/60 px-3 py-1 text-xs backdrop-blur-md"
+        >
+          <Sparkles className="size-3 text-amber-500" />
+          {t('intro.badge')}
+        </Badge>
+        <div className="mt-5">
+          <HeroShutterText
+            lines={[
+              { text: t('intro.title1'), className: 'text-foreground' },
+              { text: t('intro.title2'), className: 'text-muted-foreground' },
+            ]}
+            charClassName="text-[clamp(2.25rem,6vw,4rem)]"
+            replayLabel={t('intro.replay')}
+          />
         </div>
 
-        {/* Below the image stream: subtitle + call-to-action */}
-        <div className="flex w-full flex-col items-center gap-5 px-4 pb-2 sm:px-6">
-          <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-xl text-balance text-lg font-light text-foreground/80 sm:text-xl"
+        <motion.p
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-6 max-w-xl text-balance text-lg font-light text-foreground/80 sm:text-xl"
+        >
+          {t('intro.subtitle')}
+        </motion.p>
+
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-7"
+        >
+          <Button
+            size="lg"
+            onClick={onEnter}
+            className="group h-12 gap-2 rounded-full border border-border/60 bg-background/60 px-8 text-base font-medium text-foreground backdrop-blur-md transition-all hover:border-foreground/30 hover:bg-foreground hover:text-background"
           >
-            {t('intro.subtitle')}
-          </motion.p>
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <Button
-              size="lg"
-              onClick={onEnter}
-              className="group h-12 gap-2 rounded-full border border-border/60 bg-background/60 px-8 text-base font-medium text-foreground backdrop-blur-md transition-all hover:border-foreground/30 hover:bg-foreground hover:text-background"
-            >
-              {t('intro.cta')}
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-            </Button>
-          </motion.div>
-        </div>
+            {t('intro.cta')}
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+          </Button>
+        </motion.div>
       </div>
-    </TiltedGridHero>
+
+      {/* Layer 2 — the landmark photo stream, its own strip below the text,
+          growing to meet the fold. The strip is absolutely positioned inside
+          this flex-sized wrapper: the section's height is `min-height` based
+          (indefinite for percentage resolution), so `h-full` would collapse
+          to 0 under size containment — inset-0 always tracks the wrapper. */}
+      <div className="relative mt-6 w-full min-h-[clamp(170px,24svh,300px)] flex-1">
+        <TiltedGridHero
+          images={LANDMARKS}
+          axis={50}
+          tileHeight={38}
+          curve={64}
+          className="absolute inset-0"
+        />
+      </div>
+    </section>
   );
 }
