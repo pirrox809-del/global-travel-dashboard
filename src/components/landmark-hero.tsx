@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import HeroShutterText from '@/components/ui/hero-shutter-text';
 import { TiltedGridHero, type TiltedGridImage } from '@/components/ui/tilted-grid-hero';
+import { GlobeCdn } from '@/components/ui/cobe-globe-cdn';
 import { useLanguage } from '@/components/language-provider';
 
 /** Build a CDN URL for an Unsplash photo id (16:9-cropped by the band's tiles). */
@@ -39,16 +40,16 @@ const LANDMARKS: TiltedGridImage[] = [
 /**
  * LandmarkHero — the opening of the landing screen, in two clean layers.
  *
- * Layer 1 — text: badge, shutter title, subtitle and call-to-action sit on
- * the page's own background, in normal flow. Nothing rides on top of the
- * photos any more, so the title can never collide with the image stream
- * whatever the viewport does.
+ * Layer 1 — globe + text: the interactive 3D globe leads the screen (the
+ * user's very first glance), then badge, shutter title, subtitle and
+ * call-to-action sit below it on the page's own background, in normal
+ * flow. Nothing rides on top of the photos any more, so the title can
+ * never collide with the image stream whatever the viewport does.
  *
  * Layer 2 — the band: the same curved 3D stream of landmark photography,
  * now as its own strip that fills whatever height the text leaves free,
  * pinned to the bottom edge of the first screen. The fold always lands on
- * the strip (which may continue below) and never slices the interactive
- * globe, which gets a full screen of its own in IntroScreen.
+ * the strip (which may continue below) and never slices any content.
  *
  * The band is transform-only (compositor-driven, zero per-frame JS) and
  * freezes to a still under prefers-reduced-motion — matching the site's
@@ -59,8 +60,21 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
 
   return (
     <section className="relative flex min-h-[100svh] w-full flex-col">
-      {/* Layer 1 — text on the clean page background */}
+      {/* Layer 1 — globe + text on the clean page background. The globe
+          leads: it is the first thing the eye meets, sitting above the
+          badge and the "Global Travel Dashboard" shutter title. */}
       <div className="flex w-full flex-col items-center px-4 pt-10 text-center sm:px-6 sm:pt-14">
+        {/* Interactive 3D globe (cobe) — auto-rotates, drag to spin,
+            CDN markers + arcs show fake traffic between major cities. */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.85 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
+          className="relative mb-5 h-48 w-48 sm:mb-6 sm:h-60 sm:w-60"
+        >
+          <GlobeCdn />
+        </motion.div>
+
         <Badge
           variant="outline"
           className="gap-1.5 bg-background/60 px-3 py-1 text-xs backdrop-blur-md"

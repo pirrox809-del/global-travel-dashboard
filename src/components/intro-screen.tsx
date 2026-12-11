@@ -6,16 +6,16 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useLanguage } from '@/components/language-provider';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { SunMoonThemeToggle } from '@/components/ui/sun-moon-theme-toggle';
-import { GlobeCdn } from '@/components/ui/cobe-globe-cdn';
 import { LandmarkHero } from '@/components/landmark-hero';
 
 /**
  * IntroScreen — the landing / hero screen shown on first visit.
  *
  * Two acts, each a full screen:
- * 1. The cinematic opening (<LandmarkHero />): title and call-to-action on
- *    the clean background, the landmark photo strip pinned underneath.
- * 2. The interactive globe with the body line and the four feature pills.
+ * 1. The cinematic opening (<LandmarkHero />): the interactive 3D globe
+ *    leads at the very top — above the badge, the title and the
+ *    call-to-action — with the landmark photo strip pinned underneath.
+ * 2. The body line with the four feature pills and the closing hint.
  */
 export function IntroScreen({ onEnter }: { onEnter: () => void }) {
   const { t } = useLanguage();
@@ -41,27 +41,17 @@ export function IntroScreen({ onEnter }: { onEnter: () => void }) {
       </div>
 
       {/* Act 1 — the cinematic landmark photo band.
-          Real photos of world landmarks stream around a curved 3D row in a
-          full-screen act: title and call-to-action on the clean background
-          above, the photo strip pinned underneath them. */}
+          The interactive 3D globe now leads the page at the very top,
+          above the "Global Travel Dashboard" title; title and
+          call-to-action follow on the clean background, and the photo
+          strip is pinned underneath them (see <LandmarkHero />). */}
       <LandmarkHero onEnter={onEnter} />
 
-      {/* Act 2 — interactive globe, feature pills, hint.
+      {/* Act 2 — body line, feature pills, hint.
           Its own full screen, content centred: the fold always falls on
           the photo band above (a strip that may continue) or between the
-          two acts, never through the globe sphere. */}
+          two acts. */}
       <div className="mx-auto flex min-h-[100svh] w-full max-w-4xl flex-col items-center justify-center px-4 py-12 text-center sm:px-6">
-        {/* Interactive 3D globe (cobe) — auto-rotates, drag to spin,
-            CDN markers + arcs show fake traffic between major cities. */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.85 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-          className="relative mb-8 h-56 w-56 sm:h-72 sm:w-72"
-        >
-          <GlobeCdn />
-        </motion.div>
-
         {/* Body */}
         <motion.p
           initial={{ opacity: 0, y: 16 }}
