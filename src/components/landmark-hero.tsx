@@ -45,6 +45,8 @@ const LANDMARKS: TiltedGridImage[] = [
  * call-to-action sit below it on the page's own background, in normal
  * flow. Nothing rides on top of the photos any more, so the title can
  * never collide with the image stream whatever the viewport does.
+ * Everything is deliberately generous: the globe, the title and the
+ * band's tiles read as hero-scale elements, not thumbnails.
  *
  * Layer 2 — the band: the same curved 3D stream of landmark photography,
  * now as its own strip that fills whatever height the text leaves free,
@@ -63,23 +65,23 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
       {/* Layer 1 — globe + text on the clean page background. The globe
           leads: it is the first thing the eye meets, sitting above the
           badge and the "Global Travel Dashboard" shutter title. */}
-      <div className="flex w-full flex-col items-center px-4 pt-10 text-center sm:px-6 sm:pt-14">
+      <div className="flex w-full flex-col items-center px-4 pt-8 text-center sm:px-6 sm:pt-12">
         {/* Interactive 3D globe (cobe) — auto-rotates, drag to spin,
             CDN markers + arcs show fake traffic between major cities. */}
         <motion.div
           initial={{ opacity: 0, scale: 0.85 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-          className="relative mb-5 h-48 w-48 sm:mb-6 sm:h-60 sm:w-60"
+          className="relative mb-6 h-56 w-56 sm:mb-7 sm:h-72 sm:w-72 lg:h-80 lg:w-80"
         >
           <GlobeCdn />
         </motion.div>
 
         <Badge
           variant="outline"
-          className="gap-1.5 bg-background/60 px-3 py-1 text-xs backdrop-blur-md"
+          className="gap-1.5 bg-background/60 px-4 py-1.5 text-sm backdrop-blur-md"
         >
-          <Sparkles className="size-3 text-amber-500" />
+          <Sparkles className="size-3.5 text-amber-500" />
           {t('intro.badge')}
         </Badge>
         <div className="mt-5">
@@ -88,7 +90,7 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
               { text: t('intro.title1'), className: 'text-foreground' },
               { text: t('intro.title2'), className: 'text-muted-foreground' },
             ]}
-            charClassName="text-[clamp(2.25rem,6vw,4rem)]"
+            charClassName="text-[clamp(2.75rem,7vw,5rem)]"
             replayLabel={t('intro.replay')}
           />
         </div>
@@ -97,7 +99,7 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-6 max-w-xl text-balance text-lg font-light text-foreground/80 sm:text-xl"
+          className="mt-6 max-w-2xl text-balance text-xl font-light text-foreground/80 sm:text-2xl"
         >
           {t('intro.subtitle')}
         </motion.p>
@@ -111,10 +113,10 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
           <Button
             size="lg"
             onClick={onEnter}
-            className="group h-12 gap-2 rounded-full border border-border/60 bg-background/60 px-8 text-base font-medium text-foreground backdrop-blur-md transition-all hover:border-foreground/30 hover:bg-foreground hover:text-background"
+            className="group h-14 gap-2 rounded-full border border-border/60 bg-background/60 px-10 text-lg font-medium text-foreground backdrop-blur-md transition-all hover:border-foreground/30 hover:bg-foreground hover:text-background"
           >
             {t('intro.cta')}
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+            <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
           </Button>
         </motion.div>
       </div>
@@ -124,11 +126,11 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
           this flex-sized wrapper: the section's height is `min-height` based
           (indefinite for percentage resolution), so `h-full` would collapse
           to 0 under size containment — inset-0 always tracks the wrapper. */}
-      <div className="relative mt-6 w-full min-h-[clamp(170px,24svh,300px)] flex-1">
+      <div className="relative mt-6 w-full min-h-[clamp(210px,30svh,480px)] flex-1">
         <TiltedGridHero
           images={LANDMARKS}
           axis={50}
-          tileHeight={38}
+          tileHeight={50}
           curve={64}
           className="absolute inset-0"
         />
