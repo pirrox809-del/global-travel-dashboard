@@ -107,6 +107,12 @@ export type TiltedGridHeroProps = {
   speed?: number;
   /** Tile height, as a percentage of the hero's height. @default 26 */
   tileHeight?: number;
+  /**
+   * Tile height on narrow screens (<640px), as a percentage of the hero's
+   * height. Lets a short phone strip use smaller tiles than a desktop hero
+   * while keeping the same component. Falls back to tileHeight.
+   */
+  tileHeightMobile?: number;
   /** Tile width divided by tile height. @default 16 / 9 */
   aspectRatio?: number;
   /** Space between tiles, as a percentage of a tile's height. @default 6 */
@@ -129,7 +135,8 @@ export type TiltedGridHeroProps = {
 export function TiltedGridHero({
   images,
   speed = 4,
-  tileHeight = 26,
+  tileHeight: tileHeightProp = 26,
+  tileHeightMobile,
   aspectRatio = 16 / 9,
   gap = 6,
   axis = 56,
@@ -139,6 +146,21 @@ export function TiltedGridHero({
   className,
   ...props
 }: React.ComponentProps<"div"> & TiltedGridHeroProps) {
+  // Effective tile height: the mobile variant swaps in below 640px (it is
+  // re-measured by the ResizeObserver below whenever the width crosses).
+  const [tileHeight, setTileHeight] = React.useState(tileHeightProp);
+  React.useEffect(() => {
+    if (tileHeightMobile == null) {
+      setTileHeight(tileHeightProp);
+      return;
+    }
+    const mq = window.matchMedia('(max-width: 639px)');
+    const apply = () => setTileHeight(mq.matches ? tileHeightMobile : tileHeightProp);
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, [tileHeightProp, tileHeightMobile]);
+
   const ref = React.useRef<HTMLDivElement>(null);
   const id = React.useId().replace(/[^a-zA-Z0-9]/g, "");
   const orbit = `tgh-o-${id}`;

@@ -60,8 +60,14 @@ const LANDMARKS: TiltedGridImage[] = [
 export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
   const { t } = useLanguage();
 
+  // Desktop: natural flow (min-height, band below grows to the fold).
+  // Mobile (<sm): locked to exactly one screen height with the compact
+  // globe/type above, so the photo strip never falls off the bottom or
+  // under the gesture bar. The previous change applied the locked height
+  // at every width — on desktop the generous globe+title stack then
+  // squeezed the band out of view and it overlapped Act 2.
   return (
-    <section className="relative flex h-[100dvh] w-full flex-col overflow-hidden">
+    <section className="relative flex min-h-[100dvh] w-full flex-col max-sm:h-[100dvh] max-sm:overflow-hidden">
       {/* Layer 1 — globe + text on the clean page background. The globe
           leads: it is the first thing the eye meets, sitting above the
           badge and the "Global Travel Dashboard" shutter title. */}
@@ -126,11 +132,12 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
           this flex-sized wrapper: the section's height is `min-height` based
           (indefinite for percentage resolution), so `h-full` would collapse
           to 0 under size containment — inset-0 always tracks the wrapper. */}
-      <div className="relative mt-4 min-h-0 w-full flex-1 sm:mt-6 [margin-bottom:env(safe-area-inset-bottom,0px)]">
+      <div className="relative mt-4 min-h-[clamp(210px,30dvh,480px)] w-full flex-1 sm:mt-6 max-sm:min-h-0 [margin-bottom:env(safe-area-inset-bottom,0px)]">
         <TiltedGridHero
           images={LANDMARKS}
           axis={50}
-          tileHeight={38}
+          tileHeight={50}
+          tileHeightMobile={38}
           curve={64}
           className="absolute inset-0"
         />
