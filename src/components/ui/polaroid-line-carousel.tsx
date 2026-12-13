@@ -238,7 +238,7 @@ const PL_CSS = [
 
 export default function PolaroidLineCarousel({
   slides = DEFAULT_SLIDES,
-  height = "100svh",
+  height = "100dvh",
   cardWidth = 300,
   sag = 46,
   swing = 1,

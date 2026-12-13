@@ -321,9 +321,50 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Paint the page background on <html> too: with viewport-fit=cover /
+     edge-to-edge the canvas extends behind the system bars, and the
+     overscroll area must be the theme background — not white. */
+  html {
+    background: var(--background);
+  }
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* ----------------------------------------------------------------
+   Safe areas — edge-to-edge needs content to clear the system bars.
+   With viewport-fit=cover (layout.tsx) and the PWA's edge-to-edge
+   display mode (manifest.ts), env(safe-area-inset-*) reports the
+   status/navigation bar sizes; in browser tabs/landscape desktops
+   they are 0, so these utilities are no-ops there. Use them on
+   sticky headers/footers, floating controls and full-screen tops.
+   ---------------------------------------------------------------- */
+@layer utilities {
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .pl-safe {
+    padding-left: env(safe-area-inset-left, 0px);
+  }
+  .pr-safe {
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  /* Fixed bottom-right controls (FAB, chat panel) use inline styles with
+     calc(... + env(safe-area-inset-*)) instead of utilities here: the panel
+     also sets its own width/transform animation, and inline styles can't
+     lose a specificity fight against Tailwind's offset classes. */
+}
+
+/* The fixed "explore" pill (hero-futuristic) sits 3rem from the bottom;
+   lift it by the gesture-bar inset in edge-to-edge. (Later .explore-btn
+   rule in the utilities layer sets the base 3rem; this unlayered rule
+   wins over layered styles, so it applies in every context.) */
+.explore-btn {
+  bottom: calc(3rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* ----------------------------------------------------------------

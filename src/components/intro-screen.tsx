@@ -32,10 +32,11 @@ export function IntroScreen({ onEnter }: { onEnter: () => void }) {
       key="intro"
       initial={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.4 } }}
-      className="relative z-10 flex min-h-screen flex-col"
+      className="relative z-10 flex min-h-dvh flex-col"
     >
-      {/* Floating controls top-right */}
-      <div className="absolute right-4 top-4 z-20 flex items-center gap-2 sm:right-6 sm:top-6">
+      {/* Floating controls top-right — lifted by the safe-area so they clear
+          the status bar in edge-to-edge (inset is 0 in browser tabs). */}
+      <div className="absolute right-4 top-4 z-20 flex items-center gap-2 sm:right-6 sm:top-6 [top:max(1rem,calc(1rem+env(safe-area-inset-top,0px)))] [right:max(1rem,calc(1rem+env(safe-area-inset-right,0px)))] sm:[top:max(1.5rem,calc(1.5rem+env(safe-area-inset-top,0px)))] sm:[right:max(1.5rem,calc(1.5rem+env(safe-area-inset-right,0px)))]">
         <LanguageSwitcher />
         <SunMoonThemeToggle size={36} />
       </div>
@@ -51,7 +52,7 @@ export function IntroScreen({ onEnter }: { onEnter: () => void }) {
           Its own full screen, content centred: the fold always falls on
           the photo band above (a strip that may continue) or between the
           two acts. */}
-      <div className="mx-auto flex min-h-[100svh] w-full max-w-4xl flex-col items-center justify-center px-4 py-12 text-center sm:px-6">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-4xl flex-col items-center justify-center px-4 py-12 text-center sm:px-6 [padding-bottom:max(3rem,calc(3rem+env(safe-area-inset-bottom,0px)))]">
         {/* Body */}
         <motion.p
           initial={{ opacity: 0, y: 16 }}

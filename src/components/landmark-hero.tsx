@@ -61,11 +61,11 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
   const { t } = useLanguage();
 
   return (
-    <section className="relative flex min-h-[100svh] w-full flex-col">
+    <section className="relative flex min-h-[100dvh] w-full flex-col">
       {/* Layer 1 — globe + text on the clean page background. The globe
           leads: it is the first thing the eye meets, sitting above the
           badge and the "Global Travel Dashboard" shutter title. */}
-      <div className="flex w-full flex-col items-center px-4 pt-8 text-center sm:px-6 sm:pt-12">
+      <div className="flex w-full flex-col items-center px-4 pt-8 text-center sm:px-6 sm:pt-12 [padding-top:max(2rem,calc(2rem+env(safe-area-inset-top,0px)))] [padding-left:max(1rem,env(safe-area-inset-left,0px))] [padding-right:max(1.5rem,env(safe-area-inset-right,0px))] sm:[padding-top:max(3rem,calc(3rem+env(safe-area-inset-top,0px)))]">
         {/* Interactive 3D globe (cobe) — auto-rotates, drag to spin,
             CDN markers + arcs show fake traffic between major cities. */}
         <motion.div
@@ -126,7 +126,7 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
           this flex-sized wrapper: the section's height is `min-height` based
           (indefinite for percentage resolution), so `h-full` would collapse
           to 0 under size containment — inset-0 always tracks the wrapper. */}
-      <div className="relative mt-6 w-full min-h-[clamp(210px,30svh,480px)] flex-1">
+      <div className="relative mt-6 w-full min-h-[clamp(210px,30dvh,480px)] flex-1 pb-[env(safe-area-inset-bottom,0px)]">
         <TiltedGridHero
           images={LANDMARKS}
           axis={50}

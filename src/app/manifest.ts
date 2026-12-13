@@ -10,9 +10,17 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
+    // True edge-to-edge on Android Chrome: the app draws behind the
+    // status/navigation bars (transparent bars, no navy bands). Browsers
+    // without support fall back to "standalone" above.
+    // Cast: the bundled Next.js manifest types predate the edge-to-edge
+    // display mode, but browsers read it from the JSON as-is.
+    display_override: ["edge-to-edge", "standalone"] as MetadataRoute.Manifest["display_override"],
     orientation: "portrait",
     background_color: "#0a1626",
-    theme_color: "#0a1626",
+    // Light cream matching the default light theme's --background, so the
+    // fallback status bar blends into the page and its icons stay dark.
+    theme_color: "#fbfaf6",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

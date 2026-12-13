@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
@@ -16,6 +16,27 @@ const geistMono = Geist_Mono({
 });
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://global-travel-dashboard.vercel.app";
+
+/**
+ * Viewport — `viewportFit: "cover"` lets the installed PWA draw edge-to-edge
+ * behind the status/navigation bars (required by Android's edge-to-edge
+ * display mode; without it the page is inset between two solid bars).
+ * Interactive content keeps clear of the bars via the safe-area utilities
+ * in globals.css (`.pt-safe`, `.pb-safe`, `.fab-safe`, …), which resolve to
+ * 0 on desktop/browser tabs. `themeColor` mirrors the two color schemes
+ * (light cream / dark navy) for the browser chrome. The installed PWA's
+ * bars become transparent via the manifest's edge-to-edge mode; the page
+ * background painted on <html> (globals.css) shows through behind them.
+ */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fbfaf6" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a1626" },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -38,6 +59,8 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
+    // Content extends under the status bar (with viewport-fit=cover);
+    // safe-area padding keeps the intro controls clear of the clock/battery.
     statusBarStyle: "black-translucent",
     title: "Global Travel Dashboard",
   },
@@ -77,7 +100,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >
         <Providers>
-          <div className="dashboard-bg min-h-screen">
+          <div className="dashboard-bg min-h-dvh">
             {children}
           </div>
         </Providers>

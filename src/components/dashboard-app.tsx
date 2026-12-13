@@ -144,7 +144,7 @@ function DashboardAppInner() {
   }, [selected]);
 
   return (
-    <div className="relative flex min-h-screen flex-col">
+    <div className="relative flex min-h-dvh flex-col">
       {/* Ambient animated backdrop — warm amber neural-noise shader.
           Rendered once at the root so it persists across the intro→dashboard
           transition (no shader restart flicker). */}
@@ -164,10 +164,11 @@ function DashboardAppInner() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5 }}
-            className="relative z-10 flex min-h-screen flex-col"
+            className="relative z-10 flex min-h-dvh flex-col"
           >
-        {/* Sticky header — refined glass */}
-        <header className="sticky top-0 z-40 border-b border-border/40 bg-background/60 backdrop-blur-md">
+        {/* Sticky header — refined glass. pt-safe lifts the bar's content
+            below the status bar in edge-to-edge (no-op in browser tabs). */}
+        <header className="pt-safe sticky top-0 z-40 border-b border-border/40 bg-background/60 backdrop-blur-md">
           <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
             <div className="flex items-center gap-2.5">
               <div className="leading-tight">
@@ -206,7 +207,7 @@ function DashboardAppInner() {
         </main>
 
         {/* Sticky footer — refined glass */}
-        <footer className="mt-auto border-t border-border/40 bg-background/50 backdrop-blur-md">
+        <footer className="pb-safe mt-auto border-t border-border/40 bg-background/50 backdrop-blur-md">
           <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -269,7 +270,7 @@ function EmptyState({ onPick }: { onPick: (code: string) => void }) {
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-      className="relative mx-auto flex min-h-[calc(100vh-220px)] max-w-2xl flex-col items-center justify-center py-10 text-center"
+      className="relative mx-auto flex min-h-[calc(100dvh-220px)] max-w-2xl flex-col items-center justify-center py-10 text-center"
     >
       {/* Interactive 3D globe (cobe) — CDN markers + arcs */}
       <motion.div

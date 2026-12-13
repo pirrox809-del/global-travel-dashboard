@@ -107,7 +107,8 @@ export function TravelAIChat() {
         transition={{ duration: 0.5, delay: 0.8, scale: { duration: 0.6 } }}
         whileHover={{ scale: 1.07 }}
         whileTap={{ scale: 0.92 }}
-        className="fixed bottom-5 right-5 z-50 flex size-12 items-center justify-center rounded-full bg-white text-neutral-900 shadow-lg shadow-black/20 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        style={{ right: 'calc(1.25rem + env(safe-area-inset-right, 0px))', bottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}
+        className="fixed z-50 flex size-12 items-center justify-center rounded-full bg-white text-neutral-900 shadow-lg shadow-black/20 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         {/* Soft ping to draw attention (hidden once opened) */}
         {!open && (
@@ -151,7 +152,8 @@ export function TravelAIChat() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.94, transition: { duration: 0.18 } }}
             transition={PANEL_SPRING}
-            className="fixed bottom-20 right-4 z-50 flex h-[min(62vh,540px)] w-[calc(100vw-2rem)] max-w-[380px] flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/95 shadow-2xl backdrop-blur-md sm:right-5"
+            style={{ right: 'max(1rem, env(safe-area-inset-right, 0px))', bottom: 'calc(5rem + env(safe-area-inset-bottom, 0px))' }}
+            className="fixed z-50 flex h-[min(62dvh,540px)] w-[calc(100vw-2rem)] max-w-[380px] flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/95 shadow-2xl backdrop-blur-md"
           >
             {/* Header */}
             <header className="flex items-center gap-2.5 border-b border-border/50 bg-background/40 px-4 py-3">
