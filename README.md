@@ -28,6 +28,7 @@ Live weather, exchange rates, travel advisories, earthquakes and World Bank econ
 
 | Date | Change |
 | --- | --- |
+| 2026-12-13 | **Travel Guardian** — a discreet shield button in the header. Only after you explicitly consent to GPS + notifications (explained in a transparent opt-in modal first), the app detects when you cross into a new country and sends a localized welcome notification with storms/rain alerts, temperature, safety level and the exchange rate. Coordinates → country is resolved **100% locally** (IANA timezone + bundled country data) and never leaves your device; the weather/safety/FX figures reuse the existing live APIs. No new keys, no account, off with one tap. |
 | 2026-12-13 | **OpenRouter migration + full language switching** — the LLM backend moved from the ZAI SDK to [OpenRouter](https://openrouter.ai) (`src/lib/zai.ts`, plain fetch, no SDK): free models (`:free`) power the Travel AI chat, AI briefs and on-the-fly country-content translations. Switching language now translates the whole page — UI *and* generated country content (overview, culture, food, places…) — and caches it per language. Also fixed: tilted/swinging country photos (Polaroid carousel physics) and a dark/light theme-switch stutter (View Transitions crossfade). |
 | 2026-12-08 | **Nightly sync bot on GitHub Actions** — every night at 04:30 UTC the "Sync country data" workflow re-exports all 250 country payloads from the live APIs and commits them to the repository. Runs unattended, and can also be triggered manually from the Actions tab. |
 | 2026-12-07 | **Static data layer** — country payloads pre-baked as CDN static JSON with a three-level fallback chain (CDN → localStorage → live API) and Service Worker offline caching. Country pages open near-instantly, even offline. |
@@ -43,6 +44,7 @@ Full history in the [CHANGELOG](CHANGELOG.md).
 - **Live data per country** — weather with a 7-day forecast, ECB exchange rates, US State Department advisory levels, recent earthquakes, World Bank GDP figures, Wikipedia photos, and the local clock.
 - **AI-written guides** — overview, culture, unwritten rules, safety notes, typical food, places worth visiting, hotel and flight price estimates. Generated once, persisted in the database, instant on every later visit.
 - **Play and explore** — *Surprise me* drops you in a random country; *Globe quiz* times you finding countries on the globe; *Country duel* compares any two countries head-to-head on population, area, GDP, safety and weather.
+- **Travel Guardian (optional)** — one tap on the shield in the header, a full explanation, and only then permission requests. While the site is open it watches your GPS; when you enter a new country it pops a notification with the weather alerts, safety level and exchange rate for where you just landed. Position never leaves the device, and it turns off with a single tap. As a web app it checks while the site is open — not in the background with the phone locked (iPhone needs the PWA installed to Home Screen for notifications).
 - **Fast by default** — static snapshots served from the CDN edge, a Service Worker for offline use, and an automatic lite mode on phones.
 - **Four languages, fully translated** — English, Spanish, Italian and French. The UI strings are built in; the AI-generated country content (overview, culture, food, places, tips…) is translated on the fly via OpenRouter when you switch language and then cached per language. Other locales can use the same on-the-fly translation path.
 - Light and dark theme, responsive layout, voice input for the AI chat.
@@ -95,6 +97,7 @@ flowchart LR
 | Earthquakes | USGS | Real-time |
 | Photos | Wikipedia | Stable |
 | Local time | IANA tz database | Real-time |
+| Country from GPS coordinates (Travel Guardian) | `tz-lookup` + `countries-and-timezones`, bundled and resolved **locally on-device** | Instant, offline |
 | Country names, translations, coordinates, timezones, currencies | [mledoze/countries](https://github.com/mledoze/countries) | Per release |
 | Capitals, population, area | wealthly countries dataset | Per release |
 | Briefs, food, places, prices | LLM via OpenRouter, generated once and persisted | First visit |
@@ -197,6 +200,7 @@ Both bots are documented for contributors in [CONTRIBUTING.md](CONTRIBUTING.md).
 - [x] Static data layer: CDN JSON, Service Worker, offline fallback
 - [x] Nightly data sync bot on GitHub Actions
 - [x] OpenRouter backend: free-model chat, briefs and full page translation (EN/ES/IT/FR)
+- [x] Travel Guardian: optional GPS country-change alerts with weather, safety and FX (consent-first, 100% local geocoding)
 - [ ] Spoken answers in the AI chat (text-to-speech)
 - [ ] Shareable duel links (`?duel=IT-JP`)
 - [ ] Community translations beyond the four built-in locales
@@ -212,13 +216,16 @@ src/
 │   ├── dashboard/          # Dashboard sections (weather, economy, culture…)
 │   ├── playground/         # Globe quiz + country duel
 │   └── sw-register.tsx     # Service Worker registration
+│   │   └── travel-guardian.tsx # Travel Guardian header button + consent modal
 ├── hooks/
-│   └── use-country.ts      # Country data hook (static-first with fallbacks)
+│   ├── use-country.ts      # Country data hook (static-first with fallbacks)
+│   │   └── use-travel-guardian.ts # Travel Guardian state machine (watch + country-change detection)
 ├── lib/
 │   ├── external/           # External API clients (World Bank, USGS, Open-Meteo…)
 │   ├── country-data.ts     # CDN → localStorage → API fallback chain
 │   ├── cache.ts            # In-memory cache with TTL
 │   ├── db.ts               # Prisma client + serverless-aware DB resolution
+│   ├── travel-guardian.ts  # Local GPS→country lookup, briefs and notifications
 │   ├── zai.ts              # LLM client (OpenRouter, historical ZAI_* names)
 │   └── i18n.ts             # UI translations (EN/ES/IT/FR)
 └── prisma/schema.prisma    # Data model
@@ -266,6 +273,7 @@ Dashboard di viaggio per **250 paesi — nessuno escluso**. Meteo live, tassi di
 
 | Data | Novità |
 | --- | --- |
+| 13/12/2026 | **Travel Guardian**: pulsante scudo discreto nella barra superiore. Solo dopo il tuo consenso esplicito a GPS + notifiche (prima spiegato in una modale trasparente), l'app rileva l'ingresso in un nuovo paese e invia una notifica localizzata di benvenuto con allerte meteo (temporali, pioggia), temperatura, livello di sicurezza e tasso di cambio. La conversione coordinate → paese avviene **100% in locale** sul dispositivo (fuso IANA + dati paesi inclusi nel pacchetto) e le coordinate non lasciano mai il dispositivo; meteo/sicurezza/FX riusano le API live esistenti. Nessuna nuova chiave, nessun account, si spegne con un tap. |
 | 13/12/2026 | Passaggio a OpenRouter + traduzione completa della pagina: il backend LLM usa ora OpenRouter (modelli gratuiti `:free`) per chat, brief e traduzioni; cambiando lingua si traduce tutta la pagina — interfaccia e contenuti dei paesi — con cache per lingua. Corretti anche: foto dei paesi storte/oscillanti e scatto nel cambio tema chiaro/scuro. |
 | 08/12/2026 | Bot notturno su GitHub Actions: ogni notte alle 04:30 UTC il workflow "Sync country data" aggiorna i dati di tutti i 250 paesi e li salva nella repo. Può essere lanciato anche a mano, dalla scheda Actions. |
 | 07/12/2026 | Dati statici su CDN: le pagine dei paesi si aprono quasi all'istante e funzionano anche offline (Service Worker + copia locale di 24 ore). |

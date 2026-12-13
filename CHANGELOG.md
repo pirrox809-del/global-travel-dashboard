@@ -3,6 +3,17 @@
 All notable changes to this project are documented here. Dates are UTC.
 The style is loosely based on [Keep a Changelog](https://keepachangelog.com).
 
+## 2026-12-13 — Travel Guardian: opt-in country-change alerts
+
+### Added
+- **Travel Guardian** — optional, consent-first feature in the header (`src/components/travel-guardian.tsx`): a discreet shield button opens a transparent modal explaining what it does, how it works and the two permissions it needs (GPS + notifications). Nothing is requested before the user presses "Turn on & allow permissions".
+- `src/lib/travel-guardian.ts` — local country lookup from coordinates (`tz-lookup` → IANA zone → `countries-and-timezones`, both already dependencies; coordinates never leave the device and are kept only in localStorage), plus a compact brief builder that reuses the existing live data (`fetchCountryDetail`: Open-Meteo weather codes 95/96/99 for storms, US State Dept advisory levels, ECB FX) and localized welcome-notification copy.
+- `src/hooks/use-travel-guardian.ts` — guardian state machine: silent baseline on activation, `watchPosition` + ~60 s periodic recheck while the tab is visible, notification only on a real country change, "check now" and test-notification actions, one-tap disable.
+- `guardian.*` UI strings in all four locales (EN/ES/IT/FR), including notification texts.
+
+### Changed
+- `public/sw.js` — added a `notificationclick` handler: clicking a guardian notification focuses the app (or opens it) on the detected country's dashboard (`/?c=CC`). Cache version bumped to `v2`.
+
 ## 2026-12-08 — Documentation pass + nightly sync bot
 
 ### Added

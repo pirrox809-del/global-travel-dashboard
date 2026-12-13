@@ -10,7 +10,7 @@
  *   /api/**              never intercepted — always live network (the app's
  *                        own fallback chain handles those)
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const DATA_CACHE = `gtd-data-${VERSION}`;
 const ASSET_CACHE = `gtd-assets-${VERSION}`;
 const PAGE_CACHE = `gtd-pages-${VERSION}`;
@@ -66,6 +66,34 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith(networkFirst(PAGE_CACHE, req));
   }
+});
+
+// Travel Guardian notifications (shown via registration.showNotification
+// from lib/travel-guardian.ts). Clicking opens/focuses the app — for a
+// country-change alert that is the dashboard of the detected country.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || '/';
+  const url = new URL(target, self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of windows) {
+        if ('focus' in client) {
+          await client.focus();
+          if ('navigate' in client) {
+            try {
+              await client.navigate(url);
+            } catch (err) {
+              /* navigation can fail if the client is mid-load — focus alone is fine */
+            }
+          }
+          return;
+        }
+      }
+      if (self.clients.openWindow) await self.clients.openWindow(url);
+    })(),
+  );
 });
 
 async function staleWhileRevalidate(cacheName, req) {

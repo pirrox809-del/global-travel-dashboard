@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { CountrySelector } from '@/components/country-selector';
 import { SunMoonThemeToggle } from '@/components/ui/sun-moon-theme-toggle';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { TravelGuardianButton } from '@/components/travel-guardian';
 import { Dashboard } from '@/components/dashboard/dashboard';
 import { NeuralNoise } from '@/components/ui/neural-noise';
 import { AirplaneCursor } from '@/components/ui/airplane-cursor';
@@ -181,6 +182,7 @@ function DashboardAppInner() {
                 <Sparkles className="size-3 text-amber-500" />
                 {t('app.aiCurated')}
               </Badge>
+              <TravelGuardianButton />
               <LanguageSwitcher />
               <SunMoonThemeToggle size={36} />
             </div>
