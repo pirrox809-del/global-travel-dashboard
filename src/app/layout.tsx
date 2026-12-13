@@ -27,6 +27,20 @@ export const metadata: Metadata = {
     "travel advisory", "3d globe", "ai travel", "world data",
   ],
   authors: [{ name: "Global Travel Dashboard" }],
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    shortcut: "/icon-192.png",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Global Travel Dashboard",
+  },
   openGraph: {
     type: "website",
     url: SITE_URL,

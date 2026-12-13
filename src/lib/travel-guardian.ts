@@ -299,8 +299,8 @@ export async function showGuardianNotification(opts: {
   const options: NotificationOptions = {
     body: opts.body,
     tag: opts.tag,
-    icon: '/logo.svg',
-    badge: '/logo.svg',
+    icon: '/icon-192.png',
+    badge: '/badge-72.png',
     data: { url: opts.url ?? '/' },
     lang: document.documentElement.lang || undefined,
   };
