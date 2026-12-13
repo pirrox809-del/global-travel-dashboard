@@ -519,7 +519,7 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
               aria-live="polite"
             >
               <Image
-                src="/icon-192.png"
+                src="/travel-ai-logo.png"
                 alt=""
                 width={14}
                 height={14}

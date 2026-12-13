@@ -134,7 +134,7 @@ export function TravelAIChat() {
               transition={{ duration: 0.2 }}
               className="flex"
             >
-              <Image src="/icon-192.png" alt="" width={28} height={28} aria-hidden />
+              <Image src="/travel-ai-logo.png" alt="" width={28} height={28} aria-hidden />
             </motion.span>
           )}
         </AnimatePresence>
@@ -156,7 +156,7 @@ export function TravelAIChat() {
             {/* Header */}
             <header className="flex items-center gap-2.5 border-b border-border/50 bg-background/40 px-4 py-3">
               <span className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
-                <Image src="/icon-192.png" alt="" width={18} height={18} aria-hidden />
+                <Image src="/travel-ai-logo.png" alt="" width={18} height={18} aria-hidden />
                 <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-card bg-emerald-500" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1 leading-tight">
@@ -194,7 +194,7 @@ export function TravelAIChat() {
               {/* Greeting bubble (static, always first) */}
               <Bubble>
                 <Image
-                  src="/icon-192.png"
+                  src="/travel-ai-logo.png"
                   alt=""
                   width={14}
                   height={14}
