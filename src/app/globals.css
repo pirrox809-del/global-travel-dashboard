@@ -326,6 +326,14 @@
      overscroll area must be the theme background — not white. */
   html {
     background: var(--background);
+    /* Tell the browser which scheme the PAGE uses (not the OS): in
+       edge-to-edge it picks status-bar icon contrast from this — dark
+       icons on a light page, light icons on the dark page — even when
+       the OS scheme differs from the in-app theme. */
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
   }
   body {
     @apply bg-background text-foreground;

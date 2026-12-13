@@ -32,9 +32,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // Transparent in BOTH schemes: an opaque media-matched color paints a
+  // solid status bar (e.g. cream when the OS is light but the in-app
+  // theme is dark — a mismatched white band over the navy page).
+  // Transparent lets the page background (--background on <html>) show
+  // through; `color-scheme` in globals.css keeps bar icons legible.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbfaf6" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a1626" },
+    { media: "(prefers-color-scheme: light)", color: "transparent" },
+    { media: "(prefers-color-scheme: dark)", color: "transparent" },
   ],
 };
 

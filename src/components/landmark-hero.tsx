@@ -72,7 +72,7 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
           initial={{ opacity: 0, scale: 0.85 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-          className="relative mb-4 h-40 w-40 sm:mb-7 sm:h-72 sm:w-72 lg:h-80 lg:w-80"
+          className="relative mb-4 h-36 w-36 sm:mb-7 sm:h-72 sm:w-72 lg:h-80 lg:w-80"
         >
           <GlobeCdn />
         </motion.div>
@@ -126,11 +126,11 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
           this flex-sized wrapper: the section's height is `min-height` based
           (indefinite for percentage resolution), so `h-full` would collapse
           to 0 under size containment — inset-0 always tracks the wrapper. */}
-      <div className="relative mt-4 min-h-0 w-full flex-1 sm:mt-6 [padding-bottom:env(safe-area-inset-bottom,0px)]">
+      <div className="relative mt-4 min-h-0 w-full flex-1 sm:mt-6 [margin-bottom:env(safe-area-inset-bottom,0px)]">
         <TiltedGridHero
           images={LANDMARKS}
           axis={50}
-          tileHeight={50}
+          tileHeight={38}
           curve={64}
           className="absolute inset-0"
         />
