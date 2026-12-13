@@ -10,7 +10,7 @@
  *   /api/**              never intercepted — always live network (the app's
  *                        own fallback chain handles those)
  */
-const VERSION = 'v8';
+const VERSION = 'v9';
 const DATA_CACHE = `gtd-data-${VERSION}`;
 const ASSET_CACHE = `gtd-assets-${VERSION}`;
 const PAGE_CACHE = `gtd-pages-${VERSION}`;

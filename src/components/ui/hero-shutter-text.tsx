@@ -27,15 +27,28 @@ interface HeroShutterTextProps {
 }
 
 /** The three horizontal slices that sweep across each character.
- *  `dir` selects the CSS sweep keyframes (left→right or right→left). */
+ *  `dir` selects the sweep direction (left→right or right→left);
+ *  colours are those of the supplied HeroText component. */
 const SLICES = [
-  { clipPath: "polygon(0 0, 100% 0, 100% 35%, 0 35%)", delay: 0, dir: "lr" },
-  { clipPath: "polygon(0 35%, 100% 35%, 100% 65%, 0 65%)", delay: 0.1, dir: "rl" },
-  { clipPath: "polygon(0 65%, 100% 65%, 100% 100%, 0 100%)", delay: 0.2, dir: "lr" },
+  {
+    clipPath: "polygon(0 0, 100% 0, 100% 35%, 0 35%)",
+    delay: 0,
+    dir: "lr",
+    className: "text-indigo-600 dark:text-emerald-400",
+  },
+  {
+    clipPath: "polygon(0 35%, 100% 35%, 100% 65%, 0 65%)",
+    delay: 0.1,
+    dir: "rl",
+    className: "text-zinc-800 dark:text-zinc-200",
+  },
+  {
+    clipPath: "polygon(0 65%, 100% 65%, 100% 100%, 0 100%)",
+    delay: 0.2,
+    dir: "lr",
+    className: "text-indigo-600 dark:text-emerald-400",
+  },
 ] as const
-
-/** Accent colour for the outer slices — matches the site's amber palette. */
-const ACCENT = "text-amber-600 dark:text-amber-400"
 
 /**
  * HeroShutterText — shutter-blinds title animation.
@@ -44,12 +57,16 @@ const ACCENT = "text-amber-600 dark:text-amber-400"
  * bottom) sweep across it in alternating directions, creating a
  * "camera shutter" scan effect. Click the refresh control to replay.
  *
- * Performance: the reveal and sweeps run as CSS keyframes (compositor-
- * driven) instead of framer-motion's per-frame JS updates — identical
- * visuals, a fraction of the main-thread work on phones, where 40+
- * characters × 4 animated spans each used to be a JS animation loop.
- * The replay control remounts the subtree (`key={count}`), which resets
- * the CSS animations — same behaviour as before.
+ * This is the supplied HeroText component (framer-motion: motion.span
+ * blur-in + slice sweeps), adapted to this codebase: it keeps the
+ * multi-line `lines` + replay + screen-reader props used by LandmarkHero,
+ * typography comes from `charClassName` instead of the demo's fixed 15vw,
+ * and the demo's full-screen backdrop (grid, corner accents, floating
+ * button block) is dropped — the title sits inside the hero on the page
+ * background. With reduced motion the blur/sweeps are skipped and the
+ * title simply fades in (the site's mobile-lite/reduced-motion policy);
+ * globals.css also neutralises the old CSS shutter classes on small
+ * screens, which are no longer emitted here.
  */
 export default function HeroShutterText({
   lines,
@@ -91,37 +108,52 @@ export default function HeroShutterText({
                         key={ci}
                         className="relative -mb-[0.12em] inline-block overflow-hidden px-[0.02em] pb-[0.12em] align-top"
                       >
-                        {/* Main character — blur reveal (CSS keyframes). */}
-                        <span
+                        {/* Main character — blur reveal, as in HeroText. */}
+                        <motion.span
+                          initial={
+                            prefersReducedMotion
+                              ? { opacity: 0 }
+                              : { opacity: 0, filter: "blur(10px)" }
+                          }
+                          animate={{ opacity: 1, filter: "blur(0px)" }}
+                          transition={{ delay, duration: 0.8 }}
                           className={cn(
                             "inline-block font-black leading-[1.05] tracking-tighter",
                             charClassName,
-                            line.className,
-                            prefersReducedMotion ? "shutter-char-rm" : "shutter-char"
+                            line.className
                           )}
-                          style={{ animationDelay: `${delay}s` }}
                         >
                           {char === " " ? "\u00A0" : char}
-                        </span>
+                        </motion.span>
 
-                        {/* Shutter slices — skipped for reduced motion. */}
+                        {/* Shutter slices — swept by framer-motion; skipped
+                            for reduced motion. */}
                         {!prefersReducedMotion &&
                           SLICES.map((slice, si) => (
-                            <span
+                            <motion.span
                               key={si}
-                              className={cn(
-                                "shutter-slice pointer-events-none absolute inset-0 z-10 font-black leading-[1.05] tracking-tighter",
-                                charClassName,
-                                si === 1 ? line.className : ACCENT,
-                                slice.dir === "lr" ? "shutter-slice-lr" : "shutter-slice-rl"
-                              )}
-                              style={{
-                                clipPath: slice.clipPath,
-                                animationDelay: `${delay + slice.delay}s`,
+                              initial={{
+                                x: slice.dir === "lr" ? "-100%" : "100%",
+                                opacity: 0,
                               }}
+                              animate={{
+                                x: slice.dir === "lr" ? "100%" : "-100%",
+                                opacity: [0, 1, 0],
+                              }}
+                              transition={{
+                                duration: 0.7,
+                                delay: delay - 0.3 + slice.delay,
+                                ease: "easeInOut",
+                              }}
+                              className={cn(
+                                "pointer-events-none absolute inset-0 z-10 font-black leading-[1.05] tracking-tighter",
+                                charClassName,
+                                slice.className
+                              )}
+                              style={{ clipPath: slice.clipPath }}
                             >
                               {char === " " ? "\u00A0" : char}
-                            </span>
+                            </motion.span>
                           ))}
                       </span>
                     )
