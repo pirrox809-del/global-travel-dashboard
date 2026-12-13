@@ -32,11 +32,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // Transparent in BOTH schemes: an opaque media-matched color paints a
-  // solid status bar (e.g. cream when the OS is light but the in-app
-  // theme is dark — a mismatched white band over the navy page).
-  // Transparent lets the page background (--background on <html>) show
-  // through; `color-scheme` in globals.css keeps bar icons legible.
+  // Fallback only (pre-JS / no-JS): transparent lets the page background
+  // (--background on <html>) show through. After hydration SwRegister
+  // rewrites these metas (media removed) with the IN-APP theme's
+  // background — the media-matched scheme follows the OS, which mismatches
+  // whenever the in-app theme differs from the phone's light/dark mode
+  // (cream status bar over the navy page). globals.css `color-scheme`
+  // keeps the bar icons legible either way.
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "transparent" },
     { media: "(prefers-color-scheme: dark)", color: "transparent" },
