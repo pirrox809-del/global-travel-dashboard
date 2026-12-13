@@ -52,7 +52,7 @@ export function CountryHero({ country }: { country: CountryStatic }) {
     `${t(`title.${o.title}` as MessageKey)}: ${localizeName(o.name)}${o.acting ? ` (${t('gov.acting')})` : ''}`;
 
   return (
-    <section className="animate-fade-up relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 p-6 shadow-sm shadow-black/[0.03] backdrop-blur-xl sm:p-8">
+    <section className="animate-fade-up relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 p-6 shadow-sm shadow-black/[0.03] backdrop-blur-md sm:p-8">
       {/* Faint giant flag watermark */}
       <div
         aria-hidden

@@ -53,13 +53,13 @@ export function PhotoCarouselCard({ photos }: { photos: CountryDynamic['photos']
   const autoplayMs = autoplayEnabled ? autoplaySpeed : 0;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl shadow-sm shadow-black/[0.03] animate-fade-up">
+    <div className="overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-md shadow-sm shadow-black/[0.03] animate-fade-up">
       <PolaroidLineCarousel
         slides={slides}
         height={420}
         cardWidth={260}
-        sag={30}
-        swing={0.8}
+        sag={0}
+        swing={0}
         autoplay={autoplayMs}
         background="var(--card)"
         ink="var(--foreground)"

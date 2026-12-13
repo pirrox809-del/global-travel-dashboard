@@ -418,19 +418,13 @@
    ---------------------------------------------------------------- */
 @layer utilities {
   @keyframes fade-in {
-    0% {
+    from {
       opacity: 0;
-      transform: translateY(20px) skewX(-10deg);
-      filter: blur(8px);
+      transform: translateY(14px);
     }
-    60% {
+    to {
       opacity: 1;
-      filter: blur(0);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0) skewX(0);
-      filter: blur(0);
+      transform: translateY(0);
     }
   }
   .fade-in {
@@ -438,15 +432,13 @@
   }
 
   @keyframes fade-in-subtitle {
-    0% {
+    from {
       opacity: 0;
-      transform: translateY(12px);
-      filter: blur(4px);
+      transform: translateY(10px);
     }
-    100% {
+    to {
       opacity: 0.85;
       transform: translateY(0);
-      filter: blur(0);
     }
   }
   .fade-in-subtitle {
@@ -536,6 +528,36 @@
   [contenteditable=""] {
     cursor: text !important;
   }
+}
+
+/* ----------------------------------------------------------------
+   Theme switch + smooth scrolling
+   ---------------------------------------------------------------- */
+
+/* Smooth page scroll (anchor jumps / programmatic scrolls). */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Theme switch smoothness is handled by the View Transitions API
+   (see sun-moon-theme-toggle.tsx): the browser crossfades a snapshot of
+   the old theme into the new one on the GPU while the expensive style
+   recalculation runs off-screen. No element-level colour transitions are
+   declared here on purpose — animating colours on every element repaints
+   the whole page each frame and fights the snapshot. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+  animation-timing-function: ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }
 
 /* ----------------------------------------------------------------

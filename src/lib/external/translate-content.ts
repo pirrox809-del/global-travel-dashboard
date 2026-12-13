@@ -12,15 +12,9 @@
  *  - Reuses existing English content (no re-generation of country facts)
  *  - Is cached per-language in the DB
  */
-import ZAI from 'z-ai-web-dev-sdk';
 import { db } from '@/lib/db';
 import { getLLMLanguageName } from '@/lib/i18n';
-
-let zaiInstance: Awaited<ReturnType<typeof ZAI.create>> | null = null;
-async function getZai() {
-  if (!zaiInstance) zaiInstance = await ZAI.create();
-  return zaiInstance;
-}
+import { getZai, zaiModel } from '@/lib/zai';
 
 /**
  * Take the English content from the DB, translate all text fields to the
@@ -75,17 +69,24 @@ export async function translateCountryContent(
   toTranslate.pois = pois.map(p => ({ name: p.name, description: p.description ?? '' }));
 
   const zai = await getZai();
+  if (!zai) {
+    // No OpenRouter key configured — leave the English content untouched.
+    console.warn(`[translate] ${countryCode} → ${locale} skipped: LLM not configured`);
+    return false;
+  }
 
   // Send to LLM for translation.
   const completion = await zai.chat.completions.create({
+    model: zaiModel(),
+    temperature: 0.3,
     messages: [
       {
         role: 'system',
-        content: 'You are a professional translator. You translate JSON values while keeping JSON keys in English. You always reply with a SINGLE valid JSON object and NOTHING ELSE.',
+        content: 'You are a professional translator. You translate JSON values while keeping JSON keys in English. You always reply with a SINGLE valid JSON object and NOTHING ELSE — no markdown fences, no commentary, no explanations.',
       },
       {
         role: 'user',
-        content: `Translate ALL text values in this JSON to ${languageName}. Keep JSON keys in English. Translate every string value, including array items and nested object values. Return ONLY the translated JSON:\n\n${JSON.stringify(toTranslate)}`,
+        content: `Translate ALL text values in this JSON to ${languageName}. Keep JSON keys in English. Translate every string value, including array items and nested object values. Preserve the exact same structure and keys. Output ONLY the translated JSON object:\n\n${JSON.stringify(toTranslate)}`,
       },
     ],
     thinking: { type: 'disabled' },

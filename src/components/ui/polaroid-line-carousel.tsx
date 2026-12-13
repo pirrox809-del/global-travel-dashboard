@@ -58,7 +58,8 @@ export function springStep(x: number, v: number, target: number, dt: number, k =
 
 export function swingStep(a: number, w: number, lineVel: number, dt: number, gain: number): [number, number] {
   const nw = w + (-38 * a - 4.2 * w + lineVel * 0.0034 * gain) * dt
-  return [a + nw * dt, clamp(a + nw * dt, -0.6, 0.6), nw]
+  const na = clamp(a + nw * dt, -0.6, 0.6)
+  return [na, nw]
 }
 
 export function nearestAt(off: number, spacing: number, n: number): number {

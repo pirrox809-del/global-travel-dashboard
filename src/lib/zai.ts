@@ -1,38 +1,34 @@
 /**
  * zai.ts — the single place where the app resolves its LLM connection.
  *
- * Two kinds of providers are supported:
+ * The app talks to OpenRouter (https://openrouter.ai), an OpenAI-compatible
+ * gateway with many free models (`:free` suffix) — no credit card needed:
  *
- * 1. The z.ai gateway (sandbox / local dev): the z-ai-web-dev-sdk discovers
- *    a `.z-ai-config` JSON file from the project directory, the home
- *    directory, or /etc. That works for local development, but NOT on
- *    serverless hosts like Vercel: the deployment filesystem is read-only
- *    and no credential file ships with a public repository.
+ *      ZAI_BASE_URL  OpenAI-compatible base URL (default: https://openrouter.ai/api/v1)
+ *      ZAI_API_KEY   required — OpenRouter API key, sent as the Bearer key
+ *      ZAI_MODEL     optional — model for briefs/translations
+ *                    (default: openrouter/free — routed to a free model)
+ *      ZAI_CHAT_MODEL optional — model for the Travel AI chatbot
+ *                    (default: openai/gpt-oss-120b:free)
  *
- * 2. Any OpenAI-compatible provider configured through environment
- *    variables (Groq, Cerebras, OpenRouter, Together, ...):
+ * The variable names keep the historical `ZAI_` prefix so existing
+ * deployments and docs keep working; the value is what changed.
  *
- *      ZAI_BASE_URL  required — OpenAI-compatible base URL (…/v1)
- *      ZAI_API_KEY   required — sent as the Bearer key
- *      ZAI_MODEL     required for most third-party providers
- *                       (e.g. Groq: llama-3.3-70b-versatile)
- *      ZAI_TOKEN     optional — sent as the X-Token header (gateway sessions)
- *      ZAI_CHAT_ID   optional — sent as the X-Chat-Id header
- *      ZAI_USER_ID   optional — sent as the X-User-Id header
- *
- *    The z.ai SDK always injects a gateway-specific `thinking` parameter
- *    into every request body. Third-party providers (Groq included) reject
- *    unknown parameters with HTTP 400, which made every chat answer fail.
- *    So when the base URL points at anything other than the z.ai gateway
- *    we bypass the SDK entirely and speak plain OpenAI-compatible JSON.
- *
- * Precedence: env vars first, then the SDK's file discovery (ZAI.create()).
- * Returns null when neither is available — callers decide how to degrade
- * (the chat answers "not configured", content generation is skipped).
+ * This module exposes a deliberately tiny OpenAI-style surface
+ * (`chat.completions.create`) implemented with plain `fetch` — no SDK is
+ * involved, so OpenRouter never receives unknown parameters it would
+ * reject. Returns null when no key is configured — callers decide how to
+ * degrade (the chat answers "not configured", content stays in English,
+ * brief generation is skipped).
  */
-import ZAI, { type ZAIConfig } from 'z-ai-web-dev-sdk';
 
-export type ZaiClient = InstanceType<typeof ZAI>;
+export interface ZaiClient {
+  chat: {
+    completions: {
+      create: (args: ChatCompletionArgs) => Promise<ChatCompletionResult>;
+    };
+  };
+}
 
 export interface ZaiEnvConfig {
   baseUrl: string;
@@ -60,22 +56,16 @@ interface ChatCompletionResult {
 
 let cached: ZaiClient | null = null;
 
-/** True when the base URL points at the z.ai gateway itself. */
-function isZaiGateway(baseUrl: string): boolean {
-  try {
-    const host = new URL(baseUrl).hostname.toLowerCase();
-    return host === 'z.ai' || host.endsWith('.z.ai') || host.endsWith('.bigmodel.cn');
-  } catch {
-    return false;
-  }
-}
+const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
+const DEFAULT_MODEL = 'openrouter/free';
+const DEFAULT_CHAT_MODEL = 'openai/gpt-oss-120b:free';
 
-/** Read ZAI_* environment variables into a config, or null. */
+/** Read ZAI_* environment variables into a config, or null when no key is set. */
 function envConfig(): ZaiEnvConfig | null {
-  const baseUrl = process.env.ZAI_BASE_URL?.trim();
-  const apiKey = process.env.ZAI_API_KEY?.trim();
-  if (!baseUrl || !apiKey) return null;
+  const apiKey = process.env.ZAI_API_KEY?.trim().replace(/^"|"$/g, '');
+  if (!apiKey) return null;
 
+  const baseUrl = process.env.ZAI_BASE_URL?.trim() || DEFAULT_BASE_URL;
   const config: ZaiEnvConfig = { baseUrl, apiKey };
   const model = process.env.ZAI_MODEL?.trim();
   if (model) config.model = model;
@@ -104,16 +94,20 @@ function envConfig(): ZaiEnvConfig | null {
  * the lifetime of the process.
  */
 const MODEL_PREFERENCE = [
-  'openai/gpt-oss-120b',
-  'meta-llama/llama-4-scout-17b-16e-instruct',
-  'meta-llama/llama-4-maverick-17b-128e-instruct',
-  'llama-3.1-8b-instant',
+  'openrouter/free',
+  'meta-llama/llama-3.3-70b-instruct:free',
+  'meta-llama/llama-4-scout-17b-16e-instruct:free',
+  'openai/gpt-oss-120b:free',
+  'deepseek/deepseek-chat-v3.1:free',
 ];
 
 /** Endpoints/safety models that must never be picked as a chat fallback. */
 const MODEL_EXCLUDE = /embed|whisper|tts|guard|playai|prompt-guard|safety|rerank|compound/i;
 
 export function createOpenAiCompatClient(config: ZaiEnvConfig): ZaiClient {
+  // OpenRouter is fail-over friendly: it routes a model id like
+  // `openrouter/free` internally. The request retry logic below already
+  // handles model fallbacks if OpenRouter rejects a specific model.
   const url = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
   const modelsUrl = `${config.baseUrl.replace(/\/+$/, '')}/models`;
 
@@ -176,6 +170,10 @@ export function createOpenAiCompatClient(config: ZaiEnvConfig): ZaiClient {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${config.apiKey}`,
     };
+    // OpenRouter attribution headers (optional but recommended: they show
+    // the app name in the OpenRouter dashboard and lift rate limits).
+    headers['HTTP-Referer'] = 'https://localhost:3000';
+    headers['X-Title'] = 'Global Travel Dashboard';
     if (config.token) headers['X-Token'] = config.token;
     if (config.chatId) headers['X-Chat-Id'] = config.chatId;
     if (config.userId) headers['X-User-Id'] = config.userId;
@@ -195,9 +193,16 @@ export function createOpenAiCompatClient(config: ZaiEnvConfig): ZaiClient {
       });
 
       if (res.ok) {
+        const data = (await res.json()) as ChatCompletionResult;
+        // Providers occasionally return 200 with no choices (rate-limit
+        // hiccup, empty generation). Treat that as a retryable failure —
+        // throwing here lets the chat route's backoff logic try again.
+        if (!data?.choices?.length) {
+          throw new Error('LLM provider responded with an empty completion (no choices)');
+        }
         // Cache the working model for this lane's subsequent requests.
         resolvedByHint.set(args.model ?? '__default__', model);
-        return (await res.json()) as ChatCompletionResult;
+        return data;
       }
 
       const errBody = (await res.text().catch(() => '')).slice(0, 500);
@@ -223,7 +228,7 @@ export function createOpenAiCompatClient(config: ZaiEnvConfig): ZaiClient {
 
   return {
     chat: { completions: { create } },
-  } as unknown as ZaiClient;
+  };
 }
 
 /**
@@ -235,47 +240,35 @@ export async function getZai(): Promise<ZaiClient | null> {
 
   const fromEnv = envConfig();
   if (fromEnv) {
-    if (isZaiGateway(fromEnv.baseUrl)) {
-      // The SDK declares a private constructor in its typings but it is a
-      // plain public class at runtime — building the client directly is how
-      // we support env-based credentials where no config file exists.
-      const Ctor = ZAI as unknown as new (config: ZAIConfig) => ZaiClient;
-      cached = new Ctor(fromEnv);
-    } else {
-      // Third-party OpenAI-compatible provider (Groq, Cerebras, ...).
-      cached = createOpenAiCompatClient(fromEnv);
-    }
+    cached = createOpenAiCompatClient(fromEnv);
     return cached;
   }
 
-  try {
-    cached = await ZAI.create();
-    return cached;
-  } catch (err) {
-    console.error(
-      '[lib/zai] no LLM credentials: set ZAI_BASE_URL/ZAI_API_KEY or provide a .z-ai-config file —',
-      (err as Error).message,
-    );
-    return null;
-  }
+  console.error(
+    '[lib/zai] no LLM credentials: put your OpenRouter key in ZAI_API_KEY (see .env.example) — ' +
+      'chat, translations and brief generation will stay disabled until then.',
+  );
+  return null;
 }
 
 /**
- * Optional model name (ZAI_MODEL) forwarded in each completion request.
- * The z.ai gateway picks its default when unset; most third-party
- * OpenAI-compatible providers require this to be set.
+ * Model forwarded in each completion request (ZAI_MODEL).
+ * Defaults to `openrouter/free`, which OpenRouter routes to a currently
+ * available free model — so briefs and translations work with zero config
+ * once a key is present. Change it in .env to pin a specific model, e.g.
+ * `meta-llama/llama-3.3-70b-instruct:free` or `deepseek/deepseek-chat-v3.1:free`.
  */
 export function zaiModel(): string | undefined {
-  return process.env.ZAI_MODEL?.trim() || undefined;
+  return process.env.ZAI_MODEL?.trim() || DEFAULT_MODEL;
 }
 
 /**
  * Preferred model for the site chatbot (ZAI_CHAT_MODEL).
- * Defaults to a fast, light model so the chat stays snappy AND rides its
- * own rate-limit lane, separate from the heavy brief-generation calls
- * (Groq enforces limits per model). If the provider rejects it, the
+ * Defaults to a fast free model so the chat stays snappy AND rides its own
+ * rate-limit lane, separate from the heavy brief-generation calls
+ * (OpenRouter enforces limits per model). If the provider rejects it, the
  * client's auto-discovery takes over seamlessly.
  */
 export function zaiChatModel(): string | undefined {
-  return process.env.ZAI_CHAT_MODEL?.trim() || 'llama-3.1-8b-instant';
+  return process.env.ZAI_CHAT_MODEL?.trim() || DEFAULT_CHAT_MODEL;
 }

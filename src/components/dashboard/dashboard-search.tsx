@@ -153,7 +153,7 @@ export function DashboardSearch() {
           onKeyDown={onKeyDown}
           placeholder={t('search.placeholder')}
           aria-label={t('search.ariaLabel')}
-          className="h-10 w-full rounded-xl border border-border/50 bg-card/60 pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground/70 backdrop-blur-xl transition-colors focus:border-amber-500/60 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+          className="h-10 w-full rounded-xl border border-border/50 bg-card/60 pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground/70 backdrop-blur-md transition-colors focus:border-amber-500/60 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
         />
         {query ? (
           <button
@@ -171,7 +171,7 @@ export function DashboardSearch() {
       </div>
 
       {isOpen && filtered.length > 0 ? (
-        <div className="absolute left-0 right-0 top-full mt-1.5 max-h-80 overflow-y-auto rounded-xl border border-border/50 bg-card/95 shadow-2xl shadow-black/20 backdrop-blur-xl">
+        <div className="absolute left-0 right-0 top-full mt-1.5 max-h-80 overflow-y-auto rounded-xl border border-border/50 bg-card/95 shadow-2xl shadow-black/20 backdrop-blur-md">
           {filtered.map((cat, i) => (
             <button
               key={cat.key}
@@ -190,7 +190,7 @@ export function DashboardSearch() {
           ))}
         </div>
       ) : isOpen && query ? (
-        <div className="absolute left-0 right-0 top-full mt-1.5 rounded-xl border border-border/50 bg-card/95 px-4 py-3 text-center text-sm text-muted-foreground backdrop-blur-xl">
+        <div className="absolute left-0 right-0 top-full mt-1.5 rounded-xl border border-border/50 bg-card/95 px-4 py-3 text-center text-sm text-muted-foreground backdrop-blur-md">
           {t('search.noResults')}
         </div>
       ) : null}

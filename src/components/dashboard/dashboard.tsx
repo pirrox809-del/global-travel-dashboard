@@ -226,7 +226,7 @@ function DashboardContent({
       </div>
 
       {/* Refresh + cache meta — refined glass */}
-      <div className="flex items-center justify-between rounded-xl border border-border/50 bg-card/50 px-4 py-2.5 text-xs text-muted-foreground backdrop-blur-xl">
+      <div className="flex items-center justify-between rounded-xl border border-border/50 bg-card/50 px-4 py-2.5 text-xs text-muted-foreground backdrop-blur-md">
         <span>
           {t('dash.generated')} {new Date(meta.generatedAt).toLocaleTimeString()} · {t('dash.cacheHits')} {meta.cache.hits} / {t('dash.cacheMisses')} {meta.cache.misses} · {meta.cache.size} {t('dash.cacheKeys')}
         </span>
@@ -242,7 +242,7 @@ function DashboardContent({
 /** Skeleton placeholder for LLM-content cards while they're being generated. */
 function ContentSkeleton({ height = 'h-40' }: { height?: string }) {
   return (
-    <Card className="border-border/50 bg-card/60 backdrop-blur-xl">
+    <Card className="border-border/50 bg-card/60 backdrop-blur-md">
       <CardHeader className="pb-3">
         <Skeleton className="h-5 w-32" />
       </CardHeader>

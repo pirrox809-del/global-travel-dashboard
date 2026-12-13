@@ -28,6 +28,7 @@ Live weather, exchange rates, travel advisories, earthquakes and World Bank econ
 
 | Date | Change |
 | --- | --- |
+| 2026-12-13 | **OpenRouter migration + full language switching** — the LLM backend moved from the ZAI SDK to [OpenRouter](https://openrouter.ai) (`src/lib/zai.ts`, plain fetch, no SDK): free models (`:free`) power the Travel AI chat, AI briefs and on-the-fly country-content translations. Switching language now translates the whole page — UI *and* generated country content (overview, culture, food, places…) — and caches it per language. Also fixed: tilted/swinging country photos (Polaroid carousel physics) and a dark/light theme-switch stutter (View Transitions crossfade). |
 | 2026-12-08 | **Nightly sync bot on GitHub Actions** — every night at 04:30 UTC the "Sync country data" workflow re-exports all 250 country payloads from the live APIs and commits them to the repository. Runs unattended, and can also be triggered manually from the Actions tab. |
 | 2026-12-07 | **Static data layer** — country payloads pre-baked as CDN static JSON with a three-level fallback chain (CDN → localStorage → live API) and Service Worker offline caching. Country pages open near-instantly, even offline. |
 | 2026-12-05 | **Mobile lite mode** — phones auto-switch to a lighter experience: static background, no blur, instant cards, 30 fps globe. Desktop unchanged. |
@@ -43,7 +44,7 @@ Full history in the [CHANGELOG](CHANGELOG.md).
 - **AI-written guides** — overview, culture, unwritten rules, safety notes, typical food, places worth visiting, hotel and flight price estimates. Generated once, persisted in the database, instant on every later visit.
 - **Play and explore** — *Surprise me* drops you in a random country; *Globe quiz* times you finding countries on the globe; *Country duel* compares any two countries head-to-head on population, area, GDP, safety and weather.
 - **Fast by default** — static snapshots served from the CDN edge, a Service Worker for offline use, and an automatic lite mode on phones.
-- **Four languages** — English, Spanish, Italian and French; other locales can be translated on the fly by the same LLM and cached.
+- **Four languages, fully translated** — English, Spanish, Italian and French. The UI strings are built in; the AI-generated country content (overview, culture, food, places, tips…) is translated on the fly via OpenRouter when you switch language and then cached per language. Other locales can use the same on-the-fly translation path.
 - Light and dark theme, responsive layout, voice input for the AI chat.
 
 ## How it works
@@ -96,7 +97,8 @@ flowchart LR
 | Local time | IANA tz database | Real-time |
 | Country names, translations, coordinates, timezones, currencies | [mledoze/countries](https://github.com/mledoze/countries) | Per release |
 | Capitals, population, area | wealthly countries dataset | Per release |
-| Briefs, food, places, prices | LLM, generated once and persisted | First visit |
+| Briefs, food, places, prices | LLM via OpenRouter, generated once and persisted | First visit |
+| Country-content translations | LLM via OpenRouter, cached per language | Language switch |
 | Static JSON snapshots | Nightly bot, baked from all of the above | Nightly |
 
 Each data source remains subject to its own terms of use.
@@ -115,7 +117,7 @@ Each data source remains subject to its own terms of use.
 ## Running locally
 
 > [!TIP]
-> Everything works with no API keys at all — the database ships pre-populated with all 250 briefs. Adding `ZAI_BASE_URL` + `ZAI_API_KEY` enables the AI chat.
+> Everything works with no API keys at all — the database ships pre-populated with all 250 briefs. Adding a free [OpenRouter](https://openrouter.ai/keys) key as `ZAI_API_KEY` enables the AI chat, new brief generation and full country-content translation when switching language.
 
 ```bash
 git clone https://github.com/pirrox809-del/global-travel-dashboard.git
@@ -134,18 +136,18 @@ To pre-bake the static JSON locally: `bun run scripts/export-static-data.ts`. Ad
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes | SQLite location (`file:./db/custom.db` in dev) |
-| `ZAI_BASE_URL` | For AI chat | Any OpenAI-compatible base URL (…/v1) |
-| `ZAI_API_KEY` | For AI chat | Bearer key for the provider |
-| `ZAI_MODEL` | Optional | Model name — auto-discovered from the provider when unset |
-| `ZAI_CHAT_MODEL` | Optional | Separate model lane for the chatbot (default `llama-3.1-8b-instant`) |
+| `DATABASE_URL` | Yes | SQLite location (`file:../db/custom.db` in dev) |
+| `ZAI_BASE_URL` | For AI features | OpenRouter base URL (default `https://openrouter.ai/api/v1`) — any OpenAI-compatible endpoint works |
+| `ZAI_API_KEY` | For AI features | OpenRouter API key (free at [openrouter.ai/keys](https://openrouter.ai/keys), no credit card needed) |
+| `ZAI_MODEL` | Optional | Model for briefs/translations (default `openrouter/free` — auto-routed to a free model) |
+| `ZAI_CHAT_MODEL` | Optional | Separate model lane for the chatbot (default `openai/gpt-oss-120b:free`) |
 | `CRON_SECRET` | Optional | Secures `/api/cron/refresh` for Vercel Cron |
 | `REFRESH_KEY` | Optional | Manual trigger: `/api/cron/refresh?key=…&batch=3` |
 | `GH_TOKEN` | For commit-back | Fine-grained PAT with *Contents: read/write* |
 | `GH_REPO` | For commit-back | `owner/repo` |
 | `GH_BRANCH` | Optional | Branch for the cron commit-back (default `main`) |
 
-Without the AI variables nothing breaks: live data and all 250 pre-generated briefs keep working — the chatbot just politely says it is not enabled.
+Without the AI variables nothing breaks: live data and all 250 pre-generated briefs keep working — the chatbot politely says it is not enabled, and country content stays in English when switching language. The variable names keep the historical `ZAI_` prefix; the provider behind them is OpenRouter.
 
 ## Deploying
 
@@ -153,7 +155,7 @@ Vercel works without configuration: import the repository and deploy. The pre-po
 
 Two things worth knowing:
 
-- Travel AI needs LLM credentials: either a `.z-ai-config` file or `ZAI_BASE_URL` + `ZAI_API_KEY` environment variables. Any OpenAI-compatible endpoint works.
+- Travel AI needs LLM credentials: set `ZAI_BASE_URL` + `ZAI_API_KEY` to your [OpenRouter](https://openrouter.ai/keys) key. Any OpenAI-compatible endpoint works too — the client is a plain fetch implementation with automatic free-model fallback discovery.
 - On serverless, writes are per-instance and ephemeral. If you want *newly generated* briefs to survive restarts, host on Railway or Render with a persistent disk and set `DATABASE_URL=file:/data/custom.db` — or let the cron commit-back handle it on Vercel, which is how this deployment runs.
 
 ## Automation: two bots keep it fresh
@@ -194,6 +196,7 @@ Both bots are documented for contributors in [CONTRIBUTING.md](CONTRIBUTING.md).
 - [x] Play and explore: surprise me, globe quiz, country duel
 - [x] Static data layer: CDN JSON, Service Worker, offline fallback
 - [x] Nightly data sync bot on GitHub Actions
+- [x] OpenRouter backend: free-model chat, briefs and full page translation (EN/ES/IT/FR)
 - [ ] Spoken answers in the AI chat (text-to-speech)
 - [ ] Shareable duel links (`?duel=IT-JP`)
 - [ ] Community translations beyond the four built-in locales
@@ -216,6 +219,7 @@ src/
 │   ├── country-data.ts     # CDN → localStorage → API fallback chain
 │   ├── cache.ts            # In-memory cache with TTL
 │   ├── db.ts               # Prisma client + serverless-aware DB resolution
+│   ├── zai.ts              # LLM client (OpenRouter, historical ZAI_* names)
 │   └── i18n.ts             # UI translations (EN/ES/IT/FR)
 └── prisma/schema.prisma    # Data model
 public/
@@ -262,6 +266,7 @@ Dashboard di viaggio per **250 paesi — nessuno escluso**. Meteo live, tassi di
 
 | Data | Novità |
 | --- | --- |
+| 13/12/2026 | Passaggio a OpenRouter + traduzione completa della pagina: il backend LLM usa ora OpenRouter (modelli gratuiti `:free`) per chat, brief e traduzioni; cambiando lingua si traduce tutta la pagina — interfaccia e contenuti dei paesi — con cache per lingua. Corretti anche: foto dei paesi storte/oscillanti e scatto nel cambio tema chiaro/scuro. |
 | 08/12/2026 | Bot notturno su GitHub Actions: ogni notte alle 04:30 UTC il workflow "Sync country data" aggiorna i dati di tutti i 250 paesi e li salva nella repo. Può essere lanciato anche a mano, dalla scheda Actions. |
 | 07/12/2026 | Dati statici su CDN: le pagine dei paesi si aprono quasi all'istante e funzionano anche offline (Service Worker + copia locale di 24 ore). |
 | 05/12/2026 | Modalità lite su mobile: i telefoni passano da soli a una versione leggera — sfondo statico, nessun blur, card istantanee. |
@@ -301,7 +306,7 @@ Su Vercel funziona senza alcuna configurazione: importa la repository e fai depl
 
 Due cose da sapere:
 
-- Travel AI ha bisogno di credenziali LLM: un file `.z-ai-config` oppure le variabili d'ambiente `ZAI_BASE_URL` + `ZAI_API_KEY`. Va bene qualsiasi endpoint OpenAI-compatibile. Senza credenziali nulla si rompe: i dati live e i brief pre-generati continuano a funzionare, solo la chat resta disattivata.
+- Travel AI ha bisogno di credenziali LLM: imposta `ZAI_BASE_URL` + `ZAI_API_KEY` con una chiave gratuita di [OpenRouter](https://openrouter.ai/keys) (i nomi `ZAI_*` sono storici; il provider è OpenRouter). Va bene qualsiasi endpoint OpenAI-compatibile. Senza credenziali nulla si rompe: i dati live e i brief pre-generati continuano a funzionare, solo la chat resta disattivata e i contenuti dei paesi restano in inglese.
 - Su serverless le scritture sono per-istanza ed effimere. Per conservare i brief generati, usa Railway o Render con disco persistente e `DATABASE_URL=file:/data/custom.db` — oppure lascia fare ai due bot, che è come gira questa istanza.
 
 #### I due bot che lavorano da soli

@@ -39,10 +39,6 @@ const STARS = [
   { x: 14, y: 72, r: 1.2, t: 2500 },
 ];
 const SKY_EASING = "cubic-bezier(0.65, 0, 0.35, 1)";
-const PAGE_FADE_STYLE_ID = "sun-moon-theme-fade";
-const PAGE_FADE_PROPERTIES = "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke";
-
-let pageFadeCleanup = 0;
 
 function arcPoint(side: number, angle: number) {
   return { x: side * ARC_RADIUS * Math.sin(angle), y: ARC_RADIUS * (1 - Math.cos(angle)) };
@@ -104,15 +100,20 @@ function readDocumentTheme(): SunMoonTheme {
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
 }
 
-function applyDocumentTheme(theme: SunMoonTheme, duration: number) {
-  if (duration > 0 && !prefersReducedMotion()) {
-    const style =
-      document.getElementById(PAGE_FADE_STYLE_ID) ??
-      document.head.appendChild(Object.assign(document.createElement("style"), { id: PAGE_FADE_STYLE_ID }));
-    style.textContent = `*, *::before, *::after { transition-property: ${PAGE_FADE_PROPERTIES} !important; transition-duration: ${duration}ms !important; transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1) !important; transition-delay: 0s !important; }`;
-    window.clearTimeout(pageFadeCleanup);
-    pageFadeCleanup = window.setTimeout(() => style.remove(), duration + 100);
-  }
+/**
+ * Apply the theme to <html>. The class swap itself is instant: the
+ * expensive style recalculation (~90-150ms of long tasks on a full
+ * dashboard page) happens here, and the *visual* smoothness is provided
+ * by the View Transition crossfade started in `toggle()` — the browser
+ * snapshots the old theme, runs this callback off-screen, then crossfades
+ * the two snapshots on the compositor. The previous implementation
+ * injected a `* { transition: … }` rule animating every element's colours
+ * for the full duration, which repainted the whole page on every frame
+ * and visibly stuttered on hybrid-GPU laptops. `duration` is kept in the
+ * signature for API compatibility but no longer drives a global fade.
+ */
+function applyDocumentTheme(theme: SunMoonTheme, _duration?: number) {
+  void _duration;
   document.documentElement.classList.toggle("dark", theme === "dark");
 }
 
@@ -166,7 +167,7 @@ export function SunMoonThemeToggle({
   onThemeChange,
   syncDocument = true,
   storageKey,
-  duration = 1740,
+  duration = 480,
   size = 40,
   classNames,
   sky = true,
@@ -245,7 +246,31 @@ export function SunMoonThemeToggle({
     const next: SunMoonTheme = theme === "dark" ? "light" : "dark";
     if (!isControlled) setInternalTheme(next);
     if (storageKey) window.localStorage.setItem(storageKey, next);
-    if (syncDocument) applyDocumentTheme(next, duration);
+    if (syncDocument) {
+      // View Transitions crossfade: the browser snapshots the current
+      // theme, runs the class swap inside the callback (off-screen), then
+      // crossfades old→new on the compositor. This hides the ~90-150ms
+      // style-recalc long tasks that made a direct colour transition
+      // stutter. Falls back to an instant swap when unsupported (Firefox,
+      // Safari < 18) or when the user prefers reduced motion.
+      const doc = document as Document & {
+        startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+      };
+      const canAnimate =
+        typeof doc.startViewTransition === "function" && !prefersReducedMotion();
+      if (canAnimate) {
+        try {
+          const vt = doc.startViewTransition!(() => applyDocumentTheme(next));
+          // Swallow rejections (e.g. transition skipped when the tab is
+          // hidden) so they never surface as unhandled promise errors.
+          vt.finished.catch(() => {});
+        } catch {
+          applyDocumentTheme(next);
+        }
+      } else {
+        applyDocumentTheme(next);
+      }
+    }
     onThemeChange?.(next);
   };
 

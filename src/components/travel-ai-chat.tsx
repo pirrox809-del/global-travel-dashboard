@@ -151,7 +151,7 @@ export function TravelAIChat() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.94, transition: { duration: 0.18 } }}
             transition={PANEL_SPRING}
-            className="fixed bottom-20 right-4 z-50 flex h-[min(62vh,540px)] w-[calc(100vw-2rem)] max-w-[380px] flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/95 shadow-2xl backdrop-blur-xl sm:right-5"
+            className="fixed bottom-20 right-4 z-50 flex h-[min(62vh,540px)] w-[calc(100vw-2rem)] max-w-[380px] flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/95 shadow-2xl backdrop-blur-md sm:right-5"
           >
             {/* Header */}
             <header className="flex items-center gap-2.5 border-b border-border/50 bg-background/40 px-4 py-3">

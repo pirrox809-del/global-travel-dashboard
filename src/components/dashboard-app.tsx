@@ -166,7 +166,7 @@ function DashboardAppInner() {
             className="relative z-10 flex min-h-screen flex-col"
           >
         {/* Sticky header — refined glass */}
-        <header className="sticky top-0 z-40 border-b border-border/40 bg-background/60 backdrop-blur-xl">
+        <header className="sticky top-0 z-40 border-b border-border/40 bg-background/60 backdrop-blur-md">
           <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
             <div className="flex items-center gap-2.5">
               <div className="leading-tight">
@@ -188,7 +188,7 @@ function DashboardAppInner() {
         </header>
 
         {/* Selector bar */}
-        <div className="sticky top-[57px] z-30 border-b border-border/40 bg-background/50 backdrop-blur-xl">
+        <div className="sticky top-[57px] z-30 border-b border-border/40 bg-background/50 backdrop-blur-md">
           <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
             <CountrySelector value={selected} onChange={setSelected} />
           </div>
@@ -204,7 +204,7 @@ function DashboardAppInner() {
         </main>
 
         {/* Sticky footer — refined glass */}
-        <footer className="mt-auto border-t border-border/40 bg-background/50 backdrop-blur-xl">
+        <footer className="mt-auto border-t border-border/40 bg-background/50 backdrop-blur-md">
           <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">

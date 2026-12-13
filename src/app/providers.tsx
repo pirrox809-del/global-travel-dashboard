@@ -29,7 +29,6 @@ export function Providers({ children }: { children: ReactNode }) {
         attribute="class"
         defaultTheme="light"
         enableSystem={false}
-        disableTransitionOnChange
       >
         <LanguageProvider>
           <FavoritesProvider>{children}</FavoritesProvider>

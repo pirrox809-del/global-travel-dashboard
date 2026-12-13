@@ -1,8 +1,8 @@
 /**
  * GET /api/i18n/[locale] — returns the translated UI strings for the
  * requested locale. If the locale is one of the 4 manually-translated
- * ones (en/es/it/fr), returns those directly. Otherwise, uses the z-ai
- * LLM to translate the English dictionary on-the-fly, caches the result
+ * ones (en/es/it/fr), returns those directly. Otherwise, uses the LLM
+ * (OpenRouter) to translate the English dictionary on-the-fly, caches the result
  * in the server-side in-memory cache so subsequent requests are instant.
  *
  * The client-side language provider also caches the result in localStorage,
@@ -41,7 +41,7 @@ export async function GET(
     return NextResponse.json({ locale, messages: cached });
   }
 
-  // Use the z-ai LLM to translate the English dictionary.
+  // Use the LLM (OpenRouter) to translate the English dictionary.
   try {
     const zai = await getZai();
     if (!zai) {
