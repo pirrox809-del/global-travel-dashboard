@@ -191,7 +191,7 @@ function DashboardAppInner() {
         </header>
 
         {/* Selector bar */}
-        <div className="sticky top-[57px] z-30 border-b border-border/40 bg-background/50 backdrop-blur-md">
+        <div style={{ top: 'calc(57px + env(safe-area-inset-top, 0px))' }} className="sticky z-30 border-b border-border/40 bg-background/50 backdrop-blur-md">
           <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
             <CountrySelector value={selected} onChange={setSelected} />
           </div>

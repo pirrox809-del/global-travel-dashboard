@@ -18,9 +18,11 @@ export default function manifest(): MetadataRoute.Manifest {
     display_override: ["edge-to-edge", "standalone"] as MetadataRoute.Manifest["display_override"],
     orientation: "portrait",
     background_color: "#0a1626",
-    // Light cream matching the default light theme's --background, so the
-    // fallback status bar blends into the page and its icons stay dark.
-    theme_color: "#fbfaf6",
+    // Must be transparent for Android's edge-to-edge mode: an opaque
+    // theme_color paints a solid status/navigation bar over the page;
+    // transparent lets the page background (--background on <html>) show
+    // through behind the bars instead.
+    theme_color: "transparent",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

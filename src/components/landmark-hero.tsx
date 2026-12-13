@@ -61,18 +61,18 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
   const { t } = useLanguage();
 
   return (
-    <section className="relative flex min-h-[100dvh] w-full flex-col">
+    <section className="relative flex h-[100dvh] w-full flex-col overflow-hidden">
       {/* Layer 1 — globe + text on the clean page background. The globe
           leads: it is the first thing the eye meets, sitting above the
           badge and the "Global Travel Dashboard" shutter title. */}
-      <div className="flex w-full flex-col items-center px-4 pt-8 text-center sm:px-6 sm:pt-12 [padding-top:max(2rem,calc(2rem+env(safe-area-inset-top,0px)))] [padding-left:max(1rem,env(safe-area-inset-left,0px))] [padding-right:max(1.5rem,env(safe-area-inset-right,0px))] sm:[padding-top:max(3rem,calc(3rem+env(safe-area-inset-top,0px)))]">
+      <div className="flex w-full shrink-0 flex-col items-center px-4 pt-8 text-center sm:px-6 sm:pt-12 [padding-top:max(1.25rem,calc(1.25rem+env(safe-area-inset-top,0px)))] [padding-left:max(1rem,env(safe-area-inset-left,0px))] [padding-right:max(1.5rem,env(safe-area-inset-right,0px))] sm:[padding-top:max(3rem,calc(3rem+env(safe-area-inset-top,0px)))]">
         {/* Interactive 3D globe (cobe) — auto-rotates, drag to spin,
             CDN markers + arcs show fake traffic between major cities. */}
         <motion.div
           initial={{ opacity: 0, scale: 0.85 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-          className="relative mb-6 h-56 w-56 sm:mb-7 sm:h-72 sm:w-72 lg:h-80 lg:w-80"
+          className="relative mb-4 h-40 w-40 sm:mb-7 sm:h-72 sm:w-72 lg:h-80 lg:w-80"
         >
           <GlobeCdn />
         </motion.div>
@@ -84,13 +84,13 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
           <Sparkles className="size-3.5 text-amber-500" />
           {t('intro.badge')}
         </Badge>
-        <div className="mt-5">
+        <div className="mt-4 sm:mt-5">
           <HeroShutterText
             lines={[
               { text: t('intro.title1'), className: 'text-foreground' },
               { text: t('intro.title2'), className: 'text-muted-foreground' },
             ]}
-            charClassName="text-[clamp(2.75rem,7vw,5rem)]"
+            charClassName="text-[clamp(2.25rem,9vw,5rem)] sm:text-[clamp(2.75rem,7vw,5rem)]"
             replayLabel={t('intro.replay')}
           />
         </div>
@@ -99,7 +99,7 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-6 max-w-2xl text-balance text-xl font-light text-foreground/80 sm:text-2xl"
+          className="mt-4 max-w-2xl text-balance text-base font-light text-foreground/80 sm:mt-6 sm:text-2xl"
         >
           {t('intro.subtitle')}
         </motion.p>
@@ -108,7 +108,7 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-7"
+          className="mt-5 sm:mt-7"
         >
           <Button
             size="lg"
@@ -126,7 +126,7 @@ export function LandmarkHero({ onEnter }: { onEnter: () => void }) {
           this flex-sized wrapper: the section's height is `min-height` based
           (indefinite for percentage resolution), so `h-full` would collapse
           to 0 under size containment — inset-0 always tracks the wrapper. */}
-      <div className="relative mt-6 w-full min-h-[clamp(210px,30dvh,480px)] flex-1 pb-[env(safe-area-inset-bottom,0px)]">
+      <div className="relative mt-4 min-h-0 w-full flex-1 sm:mt-6 [padding-bottom:env(safe-area-inset-bottom,0px)]">
         <TiltedGridHero
           images={LANDMARKS}
           axis={50}
