@@ -5,14 +5,19 @@
  * Why PNG and not SVG: Android/Chrome render notification `icon`/`badge`
  * from raster images — an SVG icon is drawn as the black-rectangle
  * fallback. The badge is a monochrome white glyph on transparency, as
- * required by the Android notification spec. App icons keep the navy
- * background (splash-safe / maskable-friendly).
+ * required by the Android notification spec. The favicon / "any" PWA
+ * icons are ROUND borderless discs (logo-master.svg is clipped to a
+ * circle, transparent outside it). The maskable icon is a separate
+ * full-bleed SQUARE (logo-maskable.svg) because Android needs bleed +
+ * safe-zone padding to apply its own adaptive shapes.
  */
 import sharp from 'sharp';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const PUBLIC = new URL('../public/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const master = readFileSync(new URL('../public/logo-master.svg', import.meta.url));
+// Full-bleed square source for the Android maskable icon only.
+const maskable = readFileSync(new URL('../public/logo-maskable.svg', import.meta.url));
 
 // Monochrome badge: wireframe globe silhouette, transparent background.
 const BADGE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
@@ -32,6 +37,7 @@ async function render(svg, size) {
 const jobs = [
   ['icon-192.png', master, 192],
   ['icon-512.png', master, 512],
+  ['icon-maskable-512.png', maskable, 512],
   ['apple-touch-icon.png', master, 180],
   ['badge-72.png', BADGE_SVG, 72],
 ];

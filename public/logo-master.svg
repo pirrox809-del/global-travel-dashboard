@@ -22,10 +22,19 @@
     <clipPath id="globeclip"><circle cx="256" cy="278" r="168"/></clipPath>
   </defs>
 
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <rect width="512" height="512" fill="url(#glow)"/>
+  <!-- Round, borderless badge: the navy artwork is clipped to a circle.
+       Everything outside the disc is transparent, so the browser tab
+       favicon and "any purpose" PWA icon are discs with no square frame.
+       The maskable source (logo-maskable.svg) keeps the full-bleed square
+       Android needs for its own adaptive shapes. -->
+  <clipPath id="disc"><circle cx="256" cy="256" r="256"/></clipPath>
+  <g clip-path="url(#disc)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <rect width="512" height="512" fill="url(#glow)"/>
+  </g>
 
-  <!-- wireframe globe -->
+  <!-- wireframe globe (inside the disc clip so nothing crosses its edge) -->
+  <g clip-path="url(#disc)">
   <g fill="none" stroke="url(#wire)" stroke-width="3" opacity="0.95" clip-path="url(#globeclip)">
     <ellipse cx="256" cy="278" rx="58" ry="168"/>
     <ellipse cx="256" cy="278" rx="116" ry="168"/>
@@ -48,5 +57,6 @@
   <!-- plane on the route (rotated to flight direction) -->
   <g transform="translate(308 246) rotate(38)">
     <path d="M0 -34 C 10 -20, 13 -6, 12 8 L 34 30 C 36 33, 33 37, 29 36 L 11 31 L 10 44 L 18 52 C 19 54, 17 57, 14 56 L 0 52 L -14 56 C -17 57, -19 54, -18 52 L -10 44 L -11 31 L -29 36 C -33 37, -36 33, -34 30 L -12 8 C -13 -6, -10 -20, 0 -34 Z" fill="#e0f2fe"/>
+  </g>
   </g>
 </svg>
