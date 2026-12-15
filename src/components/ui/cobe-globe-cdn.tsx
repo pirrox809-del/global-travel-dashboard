@@ -23,8 +23,8 @@ interface GlobeCdnProps {
 }
 
 // Seven regions, each at least a quarter-turn from its neighbours, so the
-// anchored pills can never collide as the globe turns. The denser Northern
-// Europe / SE Asia cluster (arn1, dub1, sin1) is left out on purpose.
+// anchored monument pins can never collide as the globe turns. The denser
+// Northern Europe / SE Asia cluster is left out on purpose.
 const defaultMarkers: CdnMarker[] = [
   { id: "cdn-iad", location: [38.95, -77.45], region: "iad1" },
   { id: "cdn-sfo", location: [37.62, -122.38], region: "sfo1" },
@@ -34,6 +34,47 @@ const defaultMarkers: CdnMarker[] = [
   { id: "cdn-gru", location: [-23.43, -46.47], region: "gru1" },
   { id: "cdn-bom", location: [19.09, 72.87], region: "bom1" },
 ]
+
+/**
+ * Mini landmark silhouettes rendered at the exact anchor points, at the
+ * same tiny scale as the old spinning pyramids (~10px). Fill is dark ink
+ * with a soft white outline so the pin stays readable on the light dotted
+ * globe without any backdrop pill. Keep each viewBox 24x24 so the glyphs
+ * occupy a consistent, balanced footprint.
+ */
+const LANDMARK_GLYPHS: Record<
+  string,
+  { path: string; label: string }
+> = {
+  "cdn-iad": {
+    label: "Statue of Liberty",
+    path: "M12 2l1 2.5 2 .2-1.8 1.3.5 2.7L12 7.3 10.3 8.7l.5-2.7L9 4.7l2-.2zM11 9h2v5h-2zM8 14h8l1 8H7zM6 22h12v1.2H6z",
+  },
+  "cdn-sfo": {
+    label: "Golden Gate Bridge",
+    path: "M2 3h3v13H2zM19 3h3v13h-3zM1 10h22v2.4H1zM3 12.4h18v2H3zM7 14.4v3M12 14.4v3M17 14.4v3M4 16h16v2H4zM2 18h20v2.6H2zM5 20.6h14v1.4H5z",
+  },
+  "cdn-cdg": {
+    label: "Eiffel Tower",
+    path: "M11 1h2l1 4h2.5l-2.2 2 .8 2.6L12 8.2 8.9 9.6l.8-2.6L7.5 5H10zM10.2 11h3.6l2.2 11h-2.4l-.9-5.6h-1.4L10.4 22H8zM9.4 13h5.2l.5 2.4H8.9zM8 17.8h8l.8 4.2H7.2z",
+  },
+  "cdn-hnd": {
+    label: "Tokyo Tower",
+    path: "M11.8 1h.4v.9zM11.3 3.2h1.4l1.5 1.6h-2.6L13 10h2.2l-1.5 5.2h-.9l-1 2.8h.6l.7 4H6.9l.7-4h.6l-1-2.8h-.9L4.8 10H7l1.4-5.2H5.8zM10.6 6.8h2.8l-.9 3.4h-1zM9.4 17.4h5.2l.5 2.6H8.9zM8.3 21h7.4l.7 2H7.6z",
+  },
+  "cdn-syd": {
+    label: "Sydney Opera House",
+    path: "M5 17c3.5-.5 5.5-3 6.2-7.5C12 5.9 12.2 4 14.3 2.4c-.1 2.8-1 5-2.4 7.3 3.4-1 6.3.5 7.9 3.8-2.6-.9-4.8-.7-6.9.8H20l.8 2.3H3.2zM3.5 20.7h17v1.3h-17z",
+  },
+  "cdn-gru": {
+    label: "Sugarloaf Mountain",
+    path: "M2 20.5h5.5c.8-3.6 3-7 6.2-10.5.3 3.7.7 7 1.8 10.5h6.5l.5 1.5H1.5zM15 6c-.6 1.6-1.1 3.2-1.4 4.8.9-1 2.2-1.6 3.4-1.6.6 0 1.2.1 1.7.4C18.8 7 17 5.5 15 6z",
+  },
+  "cdn-bom": {
+    label: "Taj Mahal",
+    path: "M12 1c.8 2 1.2 3.8 1.2 5.6 1.8.5 3.5 1.7 4.9 3.6L19.7 13H4.3L5.9 10.2c1.4-1.9 3.1-3.1 4.9-3.6C10.8 4.8 11.2 3 12 1zM5.4 13h13.2l-.7 6H6.1zM4.8 19h14.4l.8 3H4zM2.6 22h18.8v1H2.6z",
+  },
+}
 
 const defaultArcs: CdnArc[] = [
   { id: "cdn-arc-1", from: [38.95, -77.45], to: [49.01, 2.55] },
@@ -159,23 +200,41 @@ export function GlobeCdn({
     }
   }, [markers, arcs, speed])
 
-  const pyramidFaceStyle = (nth: number): React.CSSProperties => {
-    const transforms = [
-      "rotateY(0deg) translateZ(4px) rotateX(19.5deg)",
-      "rotateY(120deg) translateZ(4px) rotateX(19.5deg)",
-      "rotateY(240deg) translateZ(4px) rotateX(19.5deg)",
-      "rotateX(-90deg) rotateZ(60deg) translateY(4px)",
-    ]
-    const colors = ["#111", "#333", "#555", "#222"]
-    return {
-      position: "absolute", left: -0.5, top: 0,
-      width: 0, height: 0,
-      borderLeft: "6.5px solid transparent",
-      borderRight: "6.5px solid transparent",
-      borderBottom: `13px solid ${colors[nth]}`,
-      transformOrigin: "center bottom",
-      transform: transforms[nth],
+  // Mini landmark glyph for a marker. Falls back to a tiny circle if a
+  // marker is supplied without a glyph so a custom list can never break.
+  const landmarkGlyph = (id: string) => {
+    const glyph = LANDMARK_GLYPHS[id]
+    if (glyph) {
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          width="14"
+          height="14"
+          aria-label={glyph.label}
+          role="img"
+          style={{
+            display: "block",
+            filter: "drop-shadow(0 0 2px rgba(255,255,255,0.95)) drop-shadow(0 1px 2px rgba(0,0,0,0.25))",
+          }}
+        >
+          <path d={glyph.path} fill="#141414" />
+        </svg>
+      )
     }
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        width="12"
+        height="12"
+        aria-hidden="true"
+        style={{
+          display: "block",
+          filter: "drop-shadow(0 0 2px rgba(255,255,255,0.95))",
+        }}
+      >
+        <circle cx="12" cy="12" r="5" fill="#141414" />
+      </svg>
+    )
   }
 
   // Markers are static per `markers` prop — memoize so re-renders never
@@ -202,21 +261,7 @@ export function GlobeCdn({
             transition: "opacity 0.3s, filter 0.3s",
           }}
         >
-          <div style={{
-            width: 12, height: 12, position: "relative",
-            transformStyle: "preserve-3d" as const,
-            animation: "pyramid-spin 4s linear infinite",
-          }}>
-            {[0, 1, 2, 3].map((n) => (
-              <div key={n} style={pyramidFaceStyle(n)} />
-            ))}
-          </div>
-          <span style={{
-            fontFamily: "monospace", fontSize: "0.5rem", color: "#000",
-            background: "#fff", padding: "1.5px 5px", borderRadius: 3,
-            letterSpacing: "0.05em", whiteSpace: "nowrap" as const,
-            boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
-          }}>{m.region}</span>
+          {landmarkGlyph(m.id)}
         </div>
       )),
     [markers]
@@ -224,12 +269,6 @@ export function GlobeCdn({
 
   return (
     <div className={`relative aspect-square select-none ${className}`}>
-      <style>{`
-        @keyframes pyramid-spin {
-          0% { transform: rotateX(20deg) rotateY(0deg); }
-          100% { transform: rotateX(20deg) rotateY(360deg); }
-        }
-      `}</style>
       <canvas
         ref={canvasRef}
         onPointerDown={handlePointerDown}
