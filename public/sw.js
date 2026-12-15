@@ -10,10 +10,11 @@
  *   /api/**              never intercepted — always live network (the app's
  *                        own fallback chain handles those)
  */
-const VERSION = 'v9';
+const VERSION = 'v10';
 const DATA_CACHE = `gtd-data-${VERSION}`;
 const ASSET_CACHE = `gtd-assets-${VERSION}`;
 const PAGE_CACHE = `gtd-pages-${VERSION}`;
+const IMG_CACHE = `gtd-images-${VERSION}`;
 
 const PRECACHE = ['/', '/data/countries-lite.json'];
 
@@ -45,6 +46,21 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+
+  // Cross-origin photos (Unsplash landmark strip, Wikimedia country
+  // photos, flagcdn flags): cache-first. These are immutable content
+  // addressed by URL — caching them makes repeat visits (and the
+  // installed PWA) paint the hero band and photo cards instantly
+  // instead of re-downloading from three CDNs every time. No-cors
+  // image requests return opaque responses, which Chrome can store.
+  if (
+    req.destination === 'image' &&
+    /\.(png|jpe?g|svg|webp|ico|avif)(\?.*)?$/.test(url.pathname)
+  ) {
+    event.respondWith(cacheFirst(IMG_CACHE, req));
+    return;
+  }
+
   if (url.origin !== self.location.origin) return;
 
   // Live API routes: never cached, never intercepted.
@@ -114,11 +130,27 @@ async function cacheFirst(cacheName, req) {
   if (cached) return cached;
   try {
     const res = await fetch(req);
-    if (res && res.ok) cache.put(req, res.clone());
+    // Cache opaque cross-origin images too (no-cors → type 'opaque',
+    // ok=false): they are still valid photo bytes. Same-origin assets
+    // keep the strict ok check.
+    if (res && (res.ok || res.type === 'opaque')) {
+      cache.put(req, res.clone());
+      trimCache(cacheName, req.url, 300).catch(() => {});
+    }
     return res;
   } catch (err) {
     return offlineFallback();
   }
+}
+
+/** Keep the image cache bounded (~300 photos) so a long-lived PWA
+ *  install doesn't grow without limit. Runs fire-and-forget. */
+async function trimCache(cacheName, latestUrl, max) {
+  const cache = await caches.open(cacheName);
+  const keys = await cache.keys();
+  if (keys.length <= max) return;
+  const victims = keys.filter((k) => k.url !== latestUrl);
+  await Promise.all(victims.slice(0, keys.length - max).map((k) => cache.delete(k)));
 }
 
 async function networkFirst(cacheName, req) {

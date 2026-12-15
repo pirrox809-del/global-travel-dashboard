@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { AlertCircle, RefreshCw, Sparkles, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -15,11 +16,9 @@ import { ExchangeCard } from './exchange-card';
 import { AdvisoryCard } from './advisory-card';
 import { OverviewCard } from './overview-card';
 import { CultureCard } from './culture-card';
-import { CountryLocationGlobe } from './country-location-globe';
 import { FoodCard } from './food-card';
 import { PoiCard } from './poi-card';
 import { PriceCard } from './price-card';
-import { PhotoCarouselCard } from './photo-carousel-card';
 import { EmergencyCard } from './emergency-card';
 import { EconomyCard } from './economy-card';
 import { SafetyCard } from './safety-card';
@@ -31,6 +30,30 @@ import { MediaCard } from './media-card';
 import { FamousPeopleCard } from './famous-people-card';
 import { DashboardSearch } from './dashboard-search';
 import { DashboardSkeleton } from './skeletons';
+
+/**
+ * Below-the-fold heavy cards load on demand.
+ *
+ * The photo carousel (its own slide engine + image preloading) and the
+ * location globe (three.js via react-globe.gl) are the two heaviest
+ * dashboard widgets, and neither is visible in the first screenful —
+ * the hero, weather, exchange and advisory cards are. Splitting them
+ * into async chunks lets the first paint land sooner on phones; each
+ * shows the same skeleton the dashboard already used while data loads.
+ * No visual change once loaded.
+ */
+const PhotoCarouselCard = dynamic(
+  () =>
+    import('./photo-carousel-card').then((m) => m.PhotoCarouselCard),
+  { ssr: false, loading: () => <ContentSkeleton height="h-[420px]" /> },
+);
+const CountryLocationGlobe = dynamic(
+  () =>
+    import('./country-location-globe').then(
+      (m) => m.CountryLocationGlobe,
+    ),
+  { ssr: false, loading: () => <ContentSkeleton height="h-64" /> },
+);
 
 /**
  * Orchestrator: takes a country code, calls the aggregator, and renders

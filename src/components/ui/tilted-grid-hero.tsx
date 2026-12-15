@@ -196,10 +196,32 @@ export function TiltedGridHero({
     return () => ro.disconnect();
   }, [tileHeight, aspectRatio, gap, bend]);
 
-  // Fetch every image up front. A tile picks up its next one just before
-  // it comes back into view, too late to start loading it then.
+  // Warm every image, but staggered so the first tiles' photos win the
+  // bandwidth race instead of all 14 landmark photos loading at once on
+  // first paint. A tile picks up its next image just before it comes
+  // back into view, too late to start loading it then — the stagger
+  // (one image at a time, idle-paced) keeps that guarantee without a
+  // thundering herd on the connection. Purely a load-order change:
+  // the same photos stream through the band in the same order.
   React.useEffect(() => {
-    for (const { src } of images) new Image().src = src;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let i = 0;
+    const warmNext = () => {
+      if (cancelled || i >= images.length) return;
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = images[i].src;
+      i += 1;
+      // One frame of breathing room between decodes on slow phones;
+      // the first few tiles (already on screen) land first.
+      timer = setTimeout(warmNext, 60);
+    };
+    warmNext();
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
   }, [images]);
 
   const { columns, sweep, unit, limit } =

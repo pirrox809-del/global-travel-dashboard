@@ -5,16 +5,12 @@ import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { BookUser, CalendarDays, Dices, Gamepad2, Globe2, Medal, Sparkles, Star, Swords, Trophy } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CountrySelector } from '@/components/country-selector';
 import { SunMoonThemeToggle } from '@/components/ui/sun-moon-theme-toggle';
 import { LanguageSwitcher } from '@/components/language-switcher';
-import { TravelGuardianButton } from '@/components/travel-guardian';
-import { Dashboard } from '@/components/dashboard/dashboard';
 import { NeuralNoise } from '@/components/ui/neural-noise';
 import { AirplaneCursor } from '@/components/ui/airplane-cursor';
 import { IntroScreen } from '@/components/intro-screen';
-import { TravelAIChat } from '@/components/travel-ai-chat';
-import { GlobeCdn } from '@/components/ui/cobe-globe-cdn';
+import { DashboardSkeleton } from '@/components/dashboard/skeletons';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -54,6 +50,52 @@ const Passport = dynamic(
   () => import('@/components/playground/passport-card').then((m) => m.Passport),
   { ssr: false, loading: () => <DialogLoader /> },
 );
+
+/**
+ * Post-intro surfaces load on demand.
+ *
+ * The intro screen is what every first visit actually shows, so the
+ * dashboard, the country selector, the chat and the guardian must not
+ * ship in the first bundle: statically importing them used to drag the
+ * whole dashboard (three.js globe, photo carousel, AI chat input, ...)
+ * into the initial ~1.25 MB of JS. They now load as separate chunks the
+ * moment the user enters, and `preloadPostIntro()` (called from an idle
+ * callback while the intro is on screen) fetches them in the background
+ * so "Get started" still feels instant. No UI change: `Dashboard`
+ * keeps its skeleton, the selector keeps its exact bar, and the chat /
+ * guardian render nothing until their chunk arrives.
+ */
+const Dashboard = dynamic(
+  () => import('@/components/dashboard/dashboard').then((m) => m.Dashboard),
+  { ssr: false, loading: () => <DashboardSkeleton /> },
+);
+const CountrySelector = dynamic(
+  () => import('@/components/country-selector').then((m) => m.CountrySelector),
+  { ssr: false },
+);
+const TravelGuardianButton = dynamic(
+  () =>
+    import('@/components/travel-guardian').then((m) => m.TravelGuardianButton),
+  { ssr: false },
+);
+const TravelAIChat = dynamic(
+  () => import('@/components/travel-ai-chat').then((m) => m.TravelAIChat),
+  { ssr: false },
+);
+// The empty-state globe (cobe) also loads on demand — its canvas fades
+// in over 1.2s anyway, so nothing visible changes.
+const GlobeCdn = dynamic(
+  () => import('@/components/ui/cobe-globe-cdn').then((m) => m.GlobeCdn),
+  { ssr: false },
+);
+
+/** Fire-and-forget background fetch of the post-intro chunks (idle time). */
+function preloadPostIntro() {
+  void import('@/components/dashboard/dashboard');
+  void import('@/components/country-selector');
+  void import('@/components/travel-guardian');
+  void import('@/components/travel-ai-chat');
+}
 
 /** Spinner shown inside a dialog while its async chunk loads. */
 function DialogLoader() {
@@ -118,6 +160,32 @@ function DashboardAppInner() {
       /* ignore */
     }
   };
+
+  // Warm the post-intro chunks in the background while the intro is on
+  // screen, so tapping "Get started" feels instant. Scheduled on idle
+  // (requestIdleCallback, 3s-capped fallback timer) so it never competes
+  // with the first paint, the globe or the photo strip.
+  useEffect(() => {
+    if (entered) return;
+    const ric = (
+      window as unknown as {
+        requestIdleCallback?: (
+          cb: () => void,
+          opts?: { timeout: number },
+        ) => number;
+        cancelIdleCallback?: (id: number) => void;
+      }
+    ).requestIdleCallback;
+    if (ric) {
+      const id = ric(preloadPostIntro, { timeout: 3000 });
+      const cancel = (
+        window as unknown as { cancelIdleCallback?: (id: number) => void }
+      ).cancelIdleCallback;
+      return () => cancel?.(id);
+    }
+    const timer = setTimeout(preloadPostIntro, 1200);
+    return () => clearTimeout(timer);
+  }, [entered]);
 
   // Keep URL in sync with selection (shareable links).
   useEffect(() => {

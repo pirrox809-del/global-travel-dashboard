@@ -13,6 +13,11 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  // The mono font is only used inside the country dashboard (clock,
+  // sliders, chart values) — which now loads on demand after the intro.
+  // Not preloading it keeps its bytes out of the first paint entirely;
+  // it arrives on demand the first time a mono-styled element renders.
+  preload: false,
 });
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://global-travel-dashboard.vercel.app";

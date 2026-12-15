@@ -1,13 +1,23 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import dynamic from 'next/dynamic';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import HeroShutterText from '@/components/ui/hero-shutter-text';
 import { TiltedGridHero, type TiltedGridImage } from '@/components/ui/tilted-grid-hero';
-import { GlobeCdn } from '@/components/ui/cobe-globe-cdn';
 import { useLanguage } from '@/components/language-provider';
+
+// The WebGL globe library (cobe) is the heaviest single dependency on the
+// landing screen, but its canvas starts fully transparent and fades in
+// over 1.2s. Loading it asynchronously keeps it out of the first paint —
+// the title, badge and CTA render immediately and the globe fades in a
+// fraction of a second later, exactly as it does today.
+const GlobeCdn = dynamic(
+  () => import('@/components/ui/cobe-globe-cdn').then((m) => m.GlobeCdn),
+  { ssr: false },
+);
 
 /** Build a CDN URL for an Unsplash photo id (16:9-cropped by the band's tiles). */
 const unsplash = (id: string) =>
