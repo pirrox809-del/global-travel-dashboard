@@ -10,7 +10,10 @@
  *   /api/**              never intercepted — always live network (the app's
  *                        own fallback chain handles those)
  */
-const VERSION = 'v10';
+// v11: drop the old caches (activate deletes non-v11 ones) so the
+// pre-v2 square favicon served cache-first under /icon-*.png is gone.
+// Icons are also excluded from caching below so this cannot recur.
+const VERSION = 'v11';
 const DATA_CACHE = `gtd-data-${VERSION}`;
 const ASSET_CACHE = `gtd-assets-${VERSION}`;
 const PAGE_CACHE = `gtd-pages-${VERSION}`;
@@ -47,6 +50,14 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
+  // App icons / favicon: never intercepted or cached, regardless of
+  // destination. Their URLs are stable (not content-hashed), so
+  // cache-first would pin an old design forever (the square-icon
+  // episode). Browser HTTP caching still applies; a redesign bumps
+  // the -vN filename suffix instead. Must run BEFORE both the
+  // cross-origin image branch and the same-origin asset branch.
+  if (/\/(icon|apple-touch-icon|favicon|badge)[^/]*\.(png|svg|ico)$/.test(url.pathname)) return;
+
   // Cross-origin photos (Unsplash landmark strip, Wikimedia country
   // photos, flagcdn flags): cache-first. These are immutable content
   // addressed by URL — caching them makes repeat visits (and the
@@ -71,6 +82,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(staleWhileRevalidate(DATA_CACHE, req));
     return;
   }
+
 
   // Content-hashed build assets + images/fonts: cache-first.
   if (url.pathname.startsWith('/_next/static/') || /\.(png|jpe?g|svg|webp|ico|woff2?)$/.test(url.pathname)) {

@@ -24,10 +24,10 @@ export default function manifest(): MetadataRoute.Manifest {
     // through behind the bars instead.
     theme_color: "transparent",
     icons: [
-      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icon-192-v2.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icon-512-v2.png", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-      { src: "/apple-touch-icon.png", sizes: "180x180", type: "image/png", purpose: "any" },
+      { src: "/apple-touch-icon-v2.png", sizes: "180x180", type: "image/png", purpose: "any" },
     ],
   };
 }

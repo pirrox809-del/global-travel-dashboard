@@ -63,11 +63,14 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      // -v2: new URL busts the browser/SW favicon cache that kept serving
+      // the old square icon at the same path (see sw.js v11 note).
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/icon-192-v2.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512-v2.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
-    shortcut: "/icon-192.png",
+    apple: [{ url: "/apple-touch-icon-v2.png", sizes: "180x180", type: "image/png" }],
+    shortcut: "/icon-192-v2.png",
   },
   appleWebApp: {
     capable: true,

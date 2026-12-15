@@ -34,11 +34,15 @@ async function render(svg, size) {
   return sharp(Buffer.from(svg)).resize(size, size).png().toBuffer();
 }
 
+// Filenames carry a -vN suffix on purpose: browsers and the service
+// worker cache favicons aggressively at a fixed URL, so a visual icon
+// change must bump the suffix (and the references in layout.tsx /
+// manifest.ts / travel-guardian.ts) instead of overwriting in place.
 const jobs = [
-  ['icon-192.png', master, 192],
-  ['icon-512.png', master, 512],
+  ['icon-192-v2.png', master, 192],
+  ['icon-512-v2.png', master, 512],
   ['icon-maskable-512.png', maskable, 512],
-  ['apple-touch-icon.png', master, 180],
+  ['apple-touch-icon-v2.png', master, 180],
   ['badge-72.png', BADGE_SVG, 72],
 ];
 
