@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.vercel.global_travel_dashboard.twa",
+    "sha256_cert_fingerprints": ["89:60:D5:05:AD:86:7E:EC:87:33:4B:59:BE:63:2B:49:EE:EE:45:2D:80:27:3B:DF:AA:C1:92:35:EE:CB:F7:2D"]
+  }
+}]
