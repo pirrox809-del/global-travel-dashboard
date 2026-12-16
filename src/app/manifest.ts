@@ -18,11 +18,12 @@ export default function manifest(): MetadataRoute.Manifest {
     display_override: ["edge-to-edge", "standalone"] as MetadataRoute.Manifest["display_override"],
     orientation: "portrait",
     background_color: "#0a1626",
-    // Must be transparent for Android's edge-to-edge mode: an opaque
-    // theme_color paints a solid status/navigation bar over the page;
-    // transparent lets the page background (--background on <html>) show
-    // through behind the bars instead.
-    theme_color: "transparent",
+    // Single value (manifest has no media queries): dark page background
+    // so the status/navigation bar never shows a white band on Android
+    // Chrome / Xiaomi, where theme_color: transparent is ignored. The
+    // <meta name="theme-color"> in layout.tsx (+ sw-register.tsx after
+    // hydration) handles light/dark precisely in the browser tab.
+    theme_color: "#1b2333",
     icons: [
       { src: "/icon-192-v2.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icon-512-v2.png", sizes: "512x512", type: "image/png", purpose: "any" },

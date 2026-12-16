@@ -37,16 +37,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // Fallback only (pre-JS / no-JS): transparent lets the page background
-  // (--background on <html>) show through. After hydration SwRegister
-  // rewrites these metas (media removed) with the IN-APP theme's
-  // background — the media-matched scheme follows the OS, which mismatches
-  // whenever the in-app theme differs from the phone's light/dark mode
-  // (cream status bar over the navy page). globals.css `color-scheme`
-  // keeps the bar icons legible either way.
+  // Fallback only (pre-JS / no-JS): solid theme colors matching the page
+  // background so Android Chrome/Xiaomi never shows a white status bar
+  // instead of transparent. After hydration SwRegister rewrites these metas
+  // (media removed) with the IN-APP theme's background (#fbfaf6 / #1b2333).
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "transparent" },
-    { media: "(prefers-color-scheme: dark)", color: "transparent" },
+    { media: "(prefers-color-scheme: light)", color: "#fbfaf6" },
+    { media: "(prefers-color-scheme: dark)", color: "#1b2333" },
   ],
 };
 
